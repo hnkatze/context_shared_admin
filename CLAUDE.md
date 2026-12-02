@@ -98,6 +98,8 @@ surfaces as `password authentication failed`.
   the skip link. It takes a required `title` prop plus optional `orgLabel` and `chrome`. Every
   page renders through it, and every page supplies its own `<main id="main">` — the skip link
   targets it.
+  Its `NAV` array drives the section links. All five routes now exist, so every entry carries
+  `built: true` and the plain-label fallback is dormant scaffolding for a future unbuilt route.
 - `tsconfig.json` extends `astro/tsconfigs/strict`, which does **not** include
   `noUncheckedIndexedAccess` or `exactOptionalPropertyTypes`.
 
@@ -109,13 +111,10 @@ surfaces as `password authentication failed`.
 2. **`src/lib/db.ts` duplicates `withTenant` from `mcp/src/db/pool.ts`** in the other repo. It is
    the second consumer, so the logic belongs in a shared package — but the two now live in
    separate repos, so that means publishing one, not an npm workspace.
-3. **Screens designed but not built:** `/cards` (filter and delete a bad card — the only place a
-   card can be removed) and `/health` (stale cards, cards with empty `source_refs`, suspected
-   typo forks). Both are specified in `BOARDROOM.md`. The nav renders them as plain labels rather
-   than links until they exist.
-4. **Inline-style debt.** The pages carry many static `style="…"` attributes that should be
-   Broadsheet component classes — an inline declaration cannot be overridden and cannot carry
-   `:hover`/`:focus`/media queries, which has already killed designed states once.
+3. **Inline-style debt.** The pages carry ~210 static `style="…"` attributes that should be
+   Broadsheet component classes — heaviest in `cards.astro` (59) and `health.astro` (45). An
+   inline declaration cannot be overridden and cannot carry `:hover`/`:focus`/media queries,
+   which has already killed designed states once.
 
 ## Known issue
 
