@@ -74,14 +74,25 @@ surfaces as `password authentication failed`.
   transaction. A session-scoped setting would leak one tenant's id onto the next request sharing
   the same pooled backend. Never relax that third argument, and never read tenant data outside
   `withTenant`.
-- **Human auth is built.** One organization per deployment from `PANEL_ORG_ID`, guarded by a
-  single admin password hash and a signed session cookie. `PANEL_PASSWORD_HASH` is scrypt in the
-  form `scrypt:N:r:p:salt:key` — **colon-separated, because Vite expands `$` inside a `.env`** and
-  a `$`-separated hash arrives truncated with a zero-length key. The cookie is signed with
-  `PANEL_SESSION_SECRET` **plus** the password hash, so rotating the password invalidates every
-  open session without a session store. `src/middleware.ts` closes every route and opens by
-  exception. There is no users table and no `currentOrgId()`; pages resolve the tenant with
-  `panelOrgId()`, which validates the id against `organizations` once per instance.
+- **Two kinds of session, one door.** The sign-in form takes an `id` and a password. The id is
+  either the super admin's (`PANEL_ROOT_ID`) or an organization's uuid, verified against
+  `app.panel_org_credentials` — the SECURITY DEFINER function migration `0006` adds. The cookie
+  carries `{exp, kind: "root"}` or `{exp, kind: "org", orgId}`, and `src/middleware.ts` routes on
+  the kind: a root session only reaches `/organizations`, an org session never reaches it. That
+  split lives in one file on purpose — a page that forgets the check is a page that leaks.
+  `PANEL_ROOT_ID` is optional: without it there is simply no root door, and every org login still
+  works. There is still no users table, and no `PANEL_ORG_ID` either: the org comes from the session
+  via `sessionOrgId()`. Keeping both would be two answers to one question, and the wrong one would
+  win by accident.
+- **`PANEL_PASSWORD_HASH` is the super admin's password**, not a shared panel password. scrypt in
+  the form `scrypt:N:r:p:salt:key` — **colon-separated, because Vite expands `$` inside a `.env`**
+  and a `$`-separated hash arrives truncated with a zero-length key. `scripts/hash-password.mjs`
+  mints one. The cookie is signed with `PANEL_SESSION_SECRET` **plus** that hash, so rotating it
+  invalidates every open session without a session store — rotating an *organization's* password
+  does not, which is a known gap written down in `odd/tasks/panel-credentials.md`.
+- **The panel needs migration `0006` (and `0008`) on whatever database it points at.**
+  `app.panel_org_credentials`, `app.org_credentials` and the root door are not in `0001`–`0003`;
+  pointing the panel at a database without them means no login at all, root included.
 - **Nothing is prerendered** (`output: "server"`); every page reads per-tenant data.
 - **Tailwind was removed.** `src/styles/global.css` imports only `broadsheet.css`, the design
   system imported from the Claude Design project "UI mockups para Broadsheet". Retune the look
