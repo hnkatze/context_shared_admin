@@ -255,7 +255,7 @@ const projectName =
             class={`${projectFilter === '' ? 'tag tag-accent' : 'tag tag-outline'} cards-project-tag`}
           >
             <span>All projects</span>
-            <span class="mono cards-tag-count">
+            <span class="mono tag-count">
               {view.projects.reduce((total, project) => total + project.count, 0)}
             </span>
           </a>
@@ -266,7 +266,7 @@ const projectName =
               class={`${project.slug === projectFilter ? 'tag tag-accent' : 'tag tag-outline'} cards-project-tag`}
             >
               <span>{project.name}</span>
-              <span class="mono cards-tag-count">{project.count}</span>
+              <span class="mono tag-count">{project.count}</span>
             </a>
           ))}
         </nav>
@@ -280,7 +280,7 @@ const projectName =
           </div>
 
           {listed.length === 0 ? (
-            <p class="cards-empty">
+            <p class="empty-note">
               {filtered ? 'No card matches these filters.' : 'Nothing published yet.'}
             </p>
           ) : (
@@ -299,12 +299,12 @@ const projectName =
                     >
                       <summary class="cards-summary">
                         <div class="cards-summary-main">
-                          <p class="mono cards-key-line">
-                            <span class="cards-key">{card.cardKey}</span>
+                          <p class="mono row-key-line">
+                            <span class="row-key">{card.cardKey}</span>
                             <span aria-hidden="true" class="sep">/</span>
                             <span>{card.module}</span>
                           </p>
-                          <p class="cards-summary-text">
+                          <p class="row-summary-text">
                             {card.summary}
                           </p>
                           {unverifiable && (
@@ -314,15 +314,15 @@ const projectName =
                           )}
                         </div>
 
-                        <div class="cards-meta">
-                          <p class="cards-meta-line cards-meta-project">{card.projectName}</p>
-                          <p class="cards-meta-line">
+                        <div class="row-meta">
+                          <p class="row-meta-line row-meta-project">{card.projectName}</p>
+                          <p class="row-meta-line">
                             updated{' '}
                             <time datetime={card.updatedAt.toISOString()}>
                               {isoDay(card.updatedAt)}
                             </time>
                           </p>
-                          <p aria-hidden="true" class="cards-meta-caret">▾</p>
+                          <p aria-hidden="true" class="row-meta-caret">▾</p>
                         </div>
                       </summary>
 

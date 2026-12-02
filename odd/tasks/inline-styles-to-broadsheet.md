@@ -41,7 +41,7 @@ outrank those state rules.
 |---|---|---|---|
 | T1 | S1-S7 | inline (cards.astro + class vocabulary) | `f6defd1` |
 | T2 | S1-S7 | inline (health.astro) | `ff86e3d` |
-| T3 | S1-S7 | worker (keys.astro) | — |
+| T3 | S1-S7 | inline (keys.astro) | `759ac3c` |
 | T4 | S1-S7 | worker (index.astro) | — |
 | T5 | S1-S7 | worker (login.astro + Layout.astro) | — |
 | T6 | S1-S7 | worker (projects.astro) | — |
@@ -62,3 +62,7 @@ first because it is the largest and it sets the class vocabulary the rest follow
 **L5** slice boundary: `f6defd1` (cards) and `ff86e3d` (health) close the first review slice at
 +566 authored lines, past the ~400 line unit; T3-T7 are the second. Choose the delivery shape
 (one PR, or chained per page) when publishing — not before.
+**L6** every page so far also carried its styles as hoisted `*_STYLE` constants in the frontmatter
+(`NOTICE_STYLE`, `ALERT_STYLE`, `SECTION_HEADING_STYLE`, `LIST_STYLE`, `STATUS_STYLE`). Those are
+inline declarations with a variable name, and they blocked states exactly the same way; they became
+classes too. `keys.astro` added 36 blocks, not the 31 the debt line counted.

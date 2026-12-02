@@ -95,7 +95,7 @@ const unverifiableHidden = totals.unverifiable - unverifiable.length;
     <hr class="hr" />
 
     {failure !== null && (
-      <section role="alert" class="health-alert">
+      <section role="alert" class="alert-banner">
         <h2 class="alert-title">Could not reach the board</h2>
         <p class="mono alert-detail">{failure}</p>
       </section>
@@ -104,7 +104,7 @@ const unverifiableHidden = totals.unverifiable - unverifiable.length;
     {failure === null && (
       <>
         <section aria-labelledby="signals-heading">
-          <div class="health-signals-head">
+          <div class="section-head">
             <h2 id="signals-heading" class="eyebrow section-heading health-heading-roomy">
               Rot signals
             </h2>
