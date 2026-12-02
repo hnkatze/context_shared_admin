@@ -1,7 +1,13 @@
 import { defineMiddleware } from "astro:middleware";
 import { SESSION_COOKIE, readSession } from "./lib/auth";
 
-const PUBLIC_PATHS = new Set(["/login"]);
+/**
+ * Signing out clears a cookie and nothing else, so it never needs a session to be valid:
+ * a session that is broken, expired or belongs to no board must still be able to leave.
+ * Putting it behind the guard also meant a root session was redirected away from its own
+ * logout before the handler ever ran.
+ */
+const PUBLIC_PATHS = new Set(["/login", "/logout"]);
 
 /** Astro's own build output and the favicons; none of it reads tenant data. */
 function isPublicAsset(pathname: string): boolean {
