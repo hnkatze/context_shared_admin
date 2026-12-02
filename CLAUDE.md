@@ -90,8 +90,10 @@ surfaces as `password authentication failed`.
   touches a property it declares — the utilities become a trap, not a fallback. Broadsheet's base
   reset carries the preflight rules the system genuinely depended on (`[hidden]`, list resets,
   `box-sizing`, form-control inheritance).
-- Pages style themselves with Broadsheet classes plus inline `style="…"` referencing its tokens
-  (`--space-*`, `--color-*`, `--shell-max`). `.shell` owns the page measure and the masthead
+- Pages style themselves with Broadsheet classes, never with inline declarations. A declaration that
+  no class covers yet becomes one: `broadsheet.css` ends with a commented block per page, and opens
+  with a shared block for the vocabulary more than one page uses (`.row-*`, `.page-lead`,
+  `.alert-banner`, `.section-head`). `.shell` owns the page measure and the masthead
   shares it, so the brand and the page title sit on one axis. Prose still caps itself in `ch`.
   There is no dark mode: the system is light-only by design.
 - `src/layouts/Layout.astro` owns the `<html>` shell, the `global.css` import, the masthead and
@@ -111,10 +113,10 @@ surfaces as `password authentication failed`.
 2. **`src/lib/db.ts` duplicates `withTenant` from `mcp/src/db/pool.ts`** in the other repo. It is
    the second consumer, so the logic belongs in a shared package — but the two now live in
    separate repos, so that means publishing one, not an npm workspace.
-3. **Inline-style debt.** The pages carry ~210 static `style="…"` attributes that should be
-   Broadsheet component classes — heaviest in `cards.astro` (59) and `health.astro` (45). An
-   inline declaration cannot be overridden and cannot carry `:hover`/`:focus`/media queries,
-   which has already killed designed states once.
+3. **Inline styles: done, one exception left on purpose.** Every page and the layout now name their
+   declarations through classes — one commented block per page, plus the shared vocabulary at the
+   top. The single inline declaration left is `health-bar-fill`'s width and tint: they are computed
+   per metric and cannot be static, so only its class-able half (height, radius) lives in CSS.
 
 ## Known issue
 

@@ -405,6 +405,9 @@ textarea.input { min-height: 90px; resize: vertical; }
 /* The count inside a tag: a filter chip on the board, a project chip on /cards. */
 .tag-count { opacity: .7; }
 .empty-note { margin: var(--space-4) 0 0; color: var(--color-neutral-700); }
+.page-lead { margin: var(--space-2) 0 0; font-size: 17px; color: var(--color-neutral-800); }
+/* A list that is rows, not bullets: the board's cards and the duplicate pairs here. */
+.plain-rows { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--color-divider); }
 /* The failure banner two pages share: a 3px rule and a wider padding than the
    `.cards-alert` variant, which is a different shape and stays separate. */
 .alert-banner {
@@ -656,7 +659,6 @@ textarea.input { min-height: 90px; resize: vertical; }
   justify-content: space-between; gap: var(--space-4);
 }
 .board-intro { max-width: 620px; }
-.board-lead { margin: var(--space-2) 0 0; font-size: 17px; color: var(--color-neutral-800); }
 .board-meta { text-align: right; font-size: 12px; color: var(--color-neutral-600); }
 .board-line { margin: 0; }
 
@@ -669,7 +671,6 @@ textarea.input { min-height: 90px; resize: vertical; }
 .board-chip-active { font-weight: 600; box-shadow: inset 0 0 0 1px var(--color-accent-600); }
 
 .board-cards { margin-top: var(--space-6); }
-.board-rows { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--color-divider); }
 .board-row {
   display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between;
   gap: var(--space-4); padding: var(--space-3) 0;
@@ -749,3 +750,40 @@ textarea.input { min-height: 90px; resize: vertical; }
 .masthead-brand { margin-right: 0; }
 .masthead-actions { display: flex; align-items: center; gap: var(--space-3); }
 .masthead-signout { font-size: 13px; padding: var(--space-1) var(--space-3); }
+
+/* ── Projects page ───────────────────────────────────────────────────────────
+   Declarations moved out of projects.astro, values verbatim. */
+
+.projects-status {
+  border-left: 3px solid var(--color-accent); background: var(--color-surface);
+  margin: 0 0 var(--space-4); padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-md); font-size: 14px;
+}
+.projects-alert {
+  border-left: 3px solid var(--color-accent-2); background: var(--color-surface);
+  margin: 0 0 var(--space-4); padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-md); font-size: 14px;
+}
+.projects-failure {
+  border-left: 3px solid var(--color-accent-2); background: var(--color-surface);
+  margin: 0; padding: var(--space-3); border-radius: var(--radius-md);
+  font-size: 12px; overflow-wrap: anywhere;
+}
+
+.projects-quiet { color: var(--color-neutral-700); }
+.projects-quiet-sm { color: var(--color-neutral-700); font-size: 14px; }
+.projects-note { max-width: 640px; font-size: 14px; color: var(--color-neutral-700); }
+
+/* The row being renamed is marked, not decorated. It used to be a conditional
+   inline style -- the same fake state the board's active chip had. */
+.projects-row-editing { background: var(--color-surface); }
+.projects-name-cell { min-width: 260px; }
+.projects-cell-end { text-align: right; }
+.projects-actions-cell { text-align: right; white-space: nowrap; }
+.projects-cancel { margin-left: var(--space-1); }
+
+.projects-dupes { margin-top: var(--space-8); }
+.projects-dupe-row {
+  display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-2);
+  padding: var(--space-2) 0; border-bottom: 1px solid var(--color-divider);
+}
