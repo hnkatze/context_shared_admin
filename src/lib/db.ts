@@ -36,32 +36,42 @@ export async function withTenant<TResult>(
   }
 }
 
-const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-
-let confirmedOrgId: string | null = null;
+/**
+ * The organization's stored password hash, read through the SECURITY DEFINER function
+ * migration 0006 added. This runs before any tenant is known — that is the whole point —
+ * so it cannot go through withTenant, and app.org_credentials carries no RLS because no
+ * role that could read the table directly gets the privilege.
+ *
+ * Returns null for an unknown organization; the caller must spend the same time either
+ * way, or the duration of a failed login tells an attacker which ids are real.
+ */
+export async function orgCredential(orgId: string): Promise<string | null> {
+  const result = await pool.query<{ password_hash: string }>(
+    "select password_hash from app.panel_org_credentials($1)",
+    [orgId],
+  );
+  return result.rows[0]?.password_hash ?? null;
+}
 
 /**
- * A wrong PANEL_ORG_ID never fails on its own: RLS simply returns nothing, so the panel
- * renders healthy while pointed at an empty or foreign org. Confirm the row exists once
- * per instance instead. The lookup runs inside withTenant because org_is_current only
- * exposes the row whose id equals the current tenant.
+ * A root transaction: no tenant, and the flag migration 0008 reads. Read-only on the
+ * organization directory — writes still go through the definer functions of 0006, which is
+ * why this is its own helper and not a parameter of withTenant.
  */
-export async function panelOrgId(): Promise<string> {
-  if (confirmedOrgId !== null) return confirmedOrgId;
-
-  const orgId = readEnv("PANEL_ORG_ID");
-  if (!UUID_PATTERN.test(orgId)) {
-    throw new Error("PANEL_ORG_ID is not a UUID");
+export async function withRoot<TResult>(
+  run: (client: PoolClient) => Promise<TResult>,
+): Promise<TResult> {
+  const client = await pool.connect();
+  try {
+    await client.query("begin");
+    await client.query("select set_config('app.panel_role', 'root', true)");
+    const result = await run(client);
+    await client.query("commit");
+    return result;
+  } catch (error) {
+    await client.query("rollback");
+    throw error;
+  } finally {
+    client.release();
   }
-
-  const exists = await withTenant(orgId, async (client) => {
-    const result = await client.query("select 1 from organizations where id = $1", [orgId]);
-    return result.rowCount === 1;
-  });
-  if (!exists) {
-    throw new Error(`PANEL_ORG_ID ${orgId} does not match an organization on this database`);
-  }
-
-  confirmedOrgId = orgId;
-  return orgId;
 }

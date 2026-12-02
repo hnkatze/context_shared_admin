@@ -124,3 +124,75 @@ export async function renameProject(
     return { status: "failed", message: error instanceof Error ? error.message : String(error) };
   }
 }
+
+export const PROJECT_SLUG_PATTERN = /^[a-z0-9][a-z0-9-]{1,62}$/;
+
+export type CreateProjectResult =
+  | { readonly status: "created"; readonly slug: string }
+  | { readonly status: "rejected"; readonly message: string }
+  | { readonly status: "near"; readonly nearest: readonly string[] }
+  | { readonly status: "taken"; readonly slug: string }
+  | { readonly status: "failed"; readonly message: string };
+
+/**
+ * Creating a project is a human decision made here, and nowhere else: no MCP tool
+ * creates one, and a publish into a name that does not exist is refused. That is the
+ * point — a board whose projects appear because some agent typed a name it invented is a
+ * board nobody curates.
+ *
+ * A near-duplicate is not refused outright but named, because only the operator knows
+ * whether `api-v2` is a typo or a deliberate split; the page asks them to confirm.
+ */
+export async function createProject(
+  orgId: string,
+  slug: string,
+  name: string,
+  confirmSplit = false,
+): Promise<CreateProjectResult> {
+  const trimmedSlug = slug.trim().toLowerCase();
+  const trimmedName = name.trim();
+
+  if (!PROJECT_SLUG_PATTERN.test(trimmedSlug)) {
+    return {
+      status: "rejected",
+      message: "The slug is lowercase letters, digits and dashes, starting with a letter or digit.",
+    };
+  }
+  if (trimmedName === "" || trimmedName.length > MAX_PROJECT_NAME_LENGTH) {
+    return {
+      status: "rejected",
+      message: `A display name is required, up to ${MAX_PROJECT_NAME_LENGTH} characters.`,
+    };
+  }
+
+  try {
+    return await withTenant(orgId, async (client) => {
+      const existing = await client.query<{ slug: string; name: string }>(
+        "select slug, name from projects order by slug",
+      );
+      const rows = existing.rows.map((row) => ({ slug: row.slug, name: row.name }));
+
+      if (!confirmSplit) {
+        const near = findNearDuplicates([...rows, { slug: trimmedSlug, name: trimmedName }]).filter(
+          (pair) => pair.left.slug === trimmedSlug || pair.right.slug === trimmedSlug,
+        );
+        if (near.length > 0) {
+          const nearest = near.map((pair) =>
+            pair.left.slug === trimmedSlug ? pair.right.slug : pair.left.slug,
+          );
+          return { status: "near", nearest };
+        }
+      }
+
+      const inserted = await client.query(
+        `insert into projects (org_id, slug, name) values ($1, $2, $3)
+         on conflict (org_id, slug) do nothing`,
+        [orgId, trimmedSlug, trimmedName],
+      );
+      if ((inserted.rowCount ?? 0) === 0) return { status: "taken", slug: trimmedSlug };
+      return { status: "created", slug: trimmedSlug };
+    });
+  } catch (error) {
+    return { status: "failed", message: error instanceof Error ? error.message : String(error) };
+  }
+}

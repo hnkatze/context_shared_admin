@@ -74,14 +74,25 @@ surfaces as `password authentication failed`.
   transaction. A session-scoped setting would leak one tenant's id onto the next request sharing
   the same pooled backend. Never relax that third argument, and never read tenant data outside
   `withTenant`.
-- **Human auth is built.** One organization per deployment from `PANEL_ORG_ID`, guarded by a
-  single admin password hash and a signed session cookie. `PANEL_PASSWORD_HASH` is scrypt in the
-  form `scrypt:N:r:p:salt:key` — **colon-separated, because Vite expands `$` inside a `.env`** and
-  a `$`-separated hash arrives truncated with a zero-length key. The cookie is signed with
-  `PANEL_SESSION_SECRET` **plus** the password hash, so rotating the password invalidates every
-  open session without a session store. `src/middleware.ts` closes every route and opens by
-  exception. There is no users table and no `currentOrgId()`; pages resolve the tenant with
-  `panelOrgId()`, which validates the id against `organizations` once per instance.
+- **Two kinds of session, one door.** The sign-in form takes an `id` and a password. The id is
+  either the super admin's (`PANEL_ROOT_ID`) or an organization's uuid, verified against
+  `app.panel_org_credentials` — the SECURITY DEFINER function migration `0006` adds. The cookie
+  carries `{exp, kind: "root"}` or `{exp, kind: "org", orgId}`, and `src/middleware.ts` routes on
+  the kind: a root session only reaches `/organizations`, an org session never reaches it. That
+  split lives in one file on purpose — a page that forgets the check is a page that leaks.
+  `PANEL_ROOT_ID` is optional: without it there is simply no root door, and every org login still
+  works. There is still no users table, and no `PANEL_ORG_ID` either: the org comes from the session
+  via `sessionOrgId()`. Keeping both would be two answers to one question, and the wrong one would
+  win by accident.
+- **`PANEL_PASSWORD_HASH` is the super admin's password**, not a shared panel password. scrypt in
+  the form `scrypt:N:r:p:salt:key` — **colon-separated, because Vite expands `$` inside a `.env`**
+  and a `$`-separated hash arrives truncated with a zero-length key. `scripts/hash-password.mjs`
+  mints one. The cookie is signed with `PANEL_SESSION_SECRET` **plus** that hash, so rotating it
+  invalidates every open session without a session store — rotating an *organization's* password
+  does not, which is a known gap written down in `odd/tasks/panel-credentials.md`.
+- **The panel needs migration `0006` (and `0008`) on whatever database it points at.**
+  `app.panel_org_credentials`, `app.org_credentials` and the root door are not in `0001`–`0003`;
+  pointing the panel at a database without them means no login at all, root included.
 - **Nothing is prerendered** (`output: "server"`); every page reads per-tenant data.
 - **Tailwind was removed.** `src/styles/global.css` imports only `broadsheet.css`, the design
   system imported from the Claude Design project "UI mockups para Broadsheet". Retune the look
@@ -90,14 +101,18 @@ surfaces as `password authentication failed`.
   touches a property it declares — the utilities become a trap, not a fallback. Broadsheet's base
   reset carries the preflight rules the system genuinely depended on (`[hidden]`, list resets,
   `box-sizing`, form-control inheritance).
-- Pages style themselves with Broadsheet classes plus inline `style="…"` referencing its tokens
-  (`--space-*`, `--color-*`, `--shell-max`). `.shell` owns the page measure and the masthead
+- Pages style themselves with Broadsheet classes, never with inline declarations. A declaration that
+  no class covers yet becomes one: `broadsheet.css` ends with a commented block per page, and opens
+  with a shared block for the vocabulary more than one page uses (`.row-*`, `.page-lead`,
+  `.alert-banner`, `.section-head`). `.shell` owns the page measure and the masthead
   shares it, so the brand and the page title sit on one axis. Prose still caps itself in `ch`.
   There is no dark mode: the system is light-only by design.
 - `src/layouts/Layout.astro` owns the `<html>` shell, the `global.css` import, the masthead and
   the skip link. It takes a required `title` prop plus optional `orgLabel` and `chrome`. Every
   page renders through it, and every page supplies its own `<main id="main">` — the skip link
   targets it.
+  Its `NAV` array drives the section links. All five routes now exist, so every entry carries
+  `built: true` and the plain-label fallback is dormant scaffolding for a future unbuilt route.
 - `tsconfig.json` extends `astro/tsconfigs/strict`, which does **not** include
   `noUncheckedIndexedAccess` or `exactOptionalPropertyTypes`.
 
@@ -109,13 +124,10 @@ surfaces as `password authentication failed`.
 2. **`src/lib/db.ts` duplicates `withTenant` from `mcp/src/db/pool.ts`** in the other repo. It is
    the second consumer, so the logic belongs in a shared package — but the two now live in
    separate repos, so that means publishing one, not an npm workspace.
-3. **Screens designed but not built:** `/cards` (filter and delete a bad card — the only place a
-   card can be removed) and `/health` (stale cards, cards with empty `source_refs`, suspected
-   typo forks). Both are specified in `BOARDROOM.md`. The nav renders them as plain labels rather
-   than links until they exist.
-4. **Inline-style debt.** The pages carry many static `style="…"` attributes that should be
-   Broadsheet component classes — an inline declaration cannot be overridden and cannot carry
-   `:hover`/`:focus`/media queries, which has already killed designed states once.
+3. **Inline styles: done, one exception left on purpose.** Every page and the layout now name their
+   declarations through classes — one commented block per page, plus the shared vocabulary at the
+   top. The single inline declaration left is `health-bar-fill`'s width and tint: they are computed
+   per metric and cannot be static, so only its class-able half (height, radius) lives in CSS.
 
 ## Known issue
 

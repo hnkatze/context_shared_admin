@@ -62,11 +62,11 @@ const isCurrent = (href: string): boolean =>
       <header class="masthead">
       <div class="shell masthead-inner">
         <div class="masthead-identity">
-          <span class="nav-brand" style="margin-right:0">Boardroom</span>
+          <span class="nav-brand masthead-brand">Boardroom</span>
           <span class="masthead-meta">admin · {orgLabel}</span>
         </div>
 
-        <div style="display:flex;align-items:center;gap:var(--space-3)">
+        <div class="masthead-actions">
           <nav aria-label="Sections" class="nav-sections">
             {NAV.map((item) =>
               item.built ? (
@@ -88,7 +88,7 @@ const isCurrent = (href: string): boolean =>
           </nav>
 
           <form method="POST" action="/logout">
-            <button type="submit" class="btn btn-secondary" style="font-size:13px;padding:var(--space-1) var(--space-3)">
+            <button type="submit" class="btn btn-secondary masthead-signout">
               Sign out
             </button>
           </form>
