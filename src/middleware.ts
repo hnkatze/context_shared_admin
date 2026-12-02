@@ -1,5 +1,5 @@
 import { defineMiddleware } from "astro:middleware";
-import { SESSION_COOKIE, isSessionValid } from "./lib/auth";
+import { SESSION_COOKIE, readSession } from "./lib/auth";
 
 const PUBLIC_PATHS = new Set(["/login"]);
 
@@ -13,12 +13,32 @@ function isPublicAsset(pathname: string): boolean {
 }
 
 /**
- * The panel mints and revokes API keys, so every route is closed by default and
- * opened by exception; a new page is guarded the moment it is created.
+ * The super admin's area. The root session manages organizations; it has no board to
+ * read, because it belongs to none.
+ */
+function isRootArea(pathname: string): boolean {
+  return pathname === "/organizations" || pathname.startsWith("/organizations/");
+}
+
+/**
+ * The panel mints and revokes API keys, so every route is closed by default and opened
+ * by exception; a new page is guarded the moment it is created.
+ *
+ * Two kinds of session, two areas, and the split lives here rather than in six pages:
+ * a root session cannot reach a board and an org session cannot reach the page that
+ * creates organizations. A page that forgot the check would be a page that leaks.
  */
 export const onRequest = defineMiddleware((context, next) => {
   const { pathname, search } = context.url;
   if (PUBLIC_PATHS.has(pathname) || isPublicAsset(pathname)) return next();
-  if (isSessionValid(context.cookies.get(SESSION_COOKIE)?.value)) return next();
-  return context.redirect(`/login?next=${encodeURIComponent(`${pathname}${search}`)}`);
+
+  const session = readSession(context.cookies.get(SESSION_COOKIE)?.value);
+  if (session === null) {
+    return context.redirect(`/login?next=${encodeURIComponent(`${pathname}${search}`)}`);
+  }
+
+  if (session.kind === "root") {
+    return isRootArea(pathname) ? next() : context.redirect("/organizations");
+  }
+  return isRootArea(pathname) ? context.redirect("/") : next();
 });

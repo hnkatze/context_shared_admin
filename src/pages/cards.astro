@@ -1,6 +1,6 @@
 ---
 import Layout from '../layouts/Layout.astro';
-import { panelOrgId } from '../lib/db';
+import { sessionOrgId } from '../lib/session';
 import { ROLES, deleteCard, findCard, loadCards, type CardView, type CardsView } from '../lib/cards';
 
 /**
@@ -62,12 +62,9 @@ let failure: string | null = null;
 let panel: Panel = { kind: 'list' };
 let view: CardsView = { cards: [], total: 0, modules: [], projects: [] };
 
-let orgId: string | null = null;
-try {
-  orgId = await panelOrgId();
-} catch (error) {
-  failure = describe(error);
-}
+// The org comes from the session. The middleware already guarantees an org session
+// here, so a null is a bug in that contract and not a reason to render somebody's board.
+const orgId = sessionOrgId(Astro.cookies);
 
 if (orgId !== null && Astro.request.method === 'POST') {
   const form = await Astro.request.formData();

@@ -1,6 +1,7 @@
 ---
 import Layout from '../layouts/Layout.astro';
-import { panelOrgId, withTenant } from '../lib/db';
+import { withTenant } from '../lib/db';
+import { sessionOrgId } from '../lib/session';
 
 type CardRow = {
   card_key: string;
@@ -68,7 +69,8 @@ let lastPublish: Date | null = null;
 let failure: string | null = null;
 
 try {
-  const orgId = await panelOrgId();
+  const orgId = sessionOrgId(Astro.cookies);
+  if (orgId === null) throw new Error('this page needs an organization session');
   const board = await withTenant(orgId, async (client) => {
     // A null $1 makes the first OR branch true, which is how "no query" lists everything
     // without ever splicing the search term into the statement.

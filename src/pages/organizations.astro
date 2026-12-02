@@ -1,0 +1,302 @@
+---
+import Layout from '../layouts/Layout.astro';
+import {
+  MAX_ORG_NAME_LENGTH,
+  MIN_PASSWORD_LENGTH,
+  createOrganization,
+  listOrganizations,
+  rotateOrgPassword,
+  type OrgRow,
+} from '../lib/organizations';
+
+/**
+ * The super admin's page. It is the only page a root session can reach: the middleware
+ * sends a root session here and an organization session away from it, so this file does
+ * not have to ask who is asking.
+ */
+type Notice =
+  | { readonly kind: 'none' }
+  | { readonly kind: 'created'; readonly slug: string; readonly id: string }
+  | { readonly kind: 'rotated'; readonly slug: string }
+  | { readonly kind: 'taken'; readonly slug: string }
+  | { readonly kind: 'unknown-org' };
+
+function textField(form: FormData, key: string): string | null {
+  const value = form.get(key);
+  return typeof value === 'string' ? value : null;
+}
+
+const describe = (error: unknown): string =>
+  error instanceof Error ? error.message : String(error);
+
+let failure: string | null = null;
+let formError: string | null = null;
+let notice: Notice = { kind: 'none' };
+let organizations: readonly OrgRow[] = [];
+
+if (Astro.request.method === 'POST') {
+  const form = await Astro.request.formData();
+  const intent = textField(form, 'intent');
+
+  if (intent === 'create') {
+    const outcome = await createOrganization(
+      textField(form, 'slug') ?? '',
+      textField(form, 'name') ?? '',
+      textField(form, 'password') ?? '',
+    );
+    switch (outcome.status) {
+      case 'created':
+        notice = { kind: 'created', slug: outcome.slug, id: outcome.id };
+        break;
+      case 'invalid':
+        formError = outcome.error;
+        break;
+      case 'taken':
+        notice = { kind: 'taken', slug: outcome.slug };
+        break;
+      case 'failed':
+        failure = outcome.message;
+        break;
+      default: {
+        const _never: never = outcome;
+        throw new Error(`unhandled create outcome: ${String(_never)}`);
+      }
+    }
+  } else if (intent === 'rotate') {
+    const orgId = textField(form, 'org') ?? '';
+    const outcome = await rotateOrgPassword(orgId, textField(form, 'password') ?? '');
+    switch (outcome.status) {
+      case 'rotated':
+        notice = { kind: 'rotated', slug: orgId };
+        break;
+      case 'invalid':
+        formError = outcome.error;
+        break;
+      case 'unknown-org':
+        notice = { kind: 'unknown-org' };
+        break;
+      case 'failed':
+        failure = outcome.message;
+        break;
+      default: {
+        const _never: never = outcome;
+        throw new Error(`unhandled rotate outcome: ${String(_never)}`);
+      }
+    }
+  }
+}
+
+if (failure === null) {
+  try {
+    organizations = await listOrganizations();
+  } catch (error) {
+    failure = describe(error);
+  }
+}
+
+const rotatedSlug =
+  notice.kind === 'rotated'
+    ? (organizations.find((org) => org.id === notice.slug)?.slug ?? notice.slug)
+    : null;
+---
+
+<Layout title="Organizations">
+  <main id="main" class="anim-view shell panel-main">
+    <header class="page-intro">
+      <p class="eyebrow">Super admin</p>
+      <h1 class="display">Organizations</h1>
+      <p class="page-lead">
+        Each organization is one board with one shared password. Its people sign in with
+        its id and that password; nothing here is visible to them, and their board is
+        invisible to this page.
+      </p>
+    </header>
+
+    <hr class="hr" />
+
+    {failure !== null && (
+      <section role="alert" class="alert-banner">
+        <h2 class="alert-title">Could not reach the board</h2>
+        <p class="mono alert-detail">{failure}</p>
+      </section>
+    )}
+
+    {notice.kind === 'created' && (
+      <p role="status" class="org-notice">
+        Created <strong>{notice.slug}</strong>. Its id is{' '}
+        <span class="mono org-id">{notice.id}</span> &mdash; that is what its people type
+        into the sign-in form, together with the password you just set.
+      </p>
+    )}
+
+    {notice.kind === 'rotated' && (
+      <p role="status" class="org-notice">
+        Password rotated for <strong>{rotatedSlug}</strong>. Whoever holds the old one stops
+        being able to sign in; sessions already open stay open until they expire.
+      </p>
+    )}
+
+    {notice.kind === 'taken' && (
+      <p role="status" class="org-alert">
+        The slug <span class="mono">{notice.slug}</span> is already taken. Slugs name a board
+        forever, so pick another one rather than renaming.
+      </p>
+    )}
+
+    {notice.kind === 'unknown-org' && (
+      <p role="status" class="org-alert">
+        That organization is not on this database. It may have been removed since this page
+        was rendered.
+      </p>
+    )}
+
+    {failure === null && (
+      <div class="org-columns">
+        <section aria-labelledby="list-heading" class="org-list">
+          <div class="section-head">
+            <h2 id="list-heading" class="eyebrow section-heading">On this board</h2>
+            <p class="eyebrow section-heading">
+              {organizations.length} {organizations.length === 1 ? 'organization' : 'organizations'}
+            </p>
+          </div>
+
+          {organizations.length === 0 ? (
+            <p class="empty-note">Nothing yet. The first organization you create can sign in.</p>
+          ) : (
+            <table class="table">
+              <caption class="sr-only">
+                Organizations on this board, with their ids and a password rotation control
+              </caption>
+              <thead>
+                <tr>
+                  <th scope="col">Slug</th>
+                  <th scope="col">Name</th>
+                  <th scope="col">Sign-in id</th>
+                  <th scope="col">Created</th>
+                </tr>
+              </thead>
+              <tbody>
+                {organizations.map((org) => (
+                  <tr>
+                    <td class="mono">{org.slug}</td>
+                    <td>{org.name}</td>
+                    <td class="mono org-id">
+                      <span class="sr-only">Sign-in id for {org.name}: </span>{org.id}
+                    </td>
+                    <td>
+                      <time datetime={org.createdAt.toISOString()}>
+                        {org.createdAt.toISOString().slice(0, 10)}
+                      </time>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+
+          <p class="text-muted org-footnote">
+            Rotating a password is done below, one organization at a time, and it is the only
+            way to change one: no page can read a password back, only its hash exists.
+          </p>
+
+          {organizations.length > 0 && (
+            <form method="POST" class="org-rotate">
+              <input type="hidden" name="intent" value="rotate" />
+              <div class="field">
+                <label for="rotate-org">Rotate the password of</label>
+                <select id="rotate-org" name="org" class="input">
+                  {organizations.map((org) => (
+                    <option value={org.id}>{org.slug}</option>
+                  ))}
+                </select>
+              </div>
+              <div class="field">
+                <label for="rotate-password">New password</label>
+                <input
+                  id="rotate-password"
+                  name="password"
+                  type="password"
+                  class="input"
+                  required
+                  minlength={MIN_PASSWORD_LENGTH}
+                  autocomplete="new-password"
+                  aria-describedby="rotate-hint"
+                />
+                <p id="rotate-hint" class="text-muted org-hint">
+                  At least {MIN_PASSWORD_LENGTH} characters. Hand it over however you hand
+                  over secrets; it cannot be read back from here.
+                </p>
+              </div>
+              <button type="submit" class="btn btn-secondary">Rotate password</button>
+            </form>
+          )}
+        </section>
+
+        <aside aria-labelledby="create-heading" class="org-create">
+          <h2 id="create-heading" class="eyebrow section-heading">Create one</h2>
+
+          <form method="POST">
+            <input type="hidden" name="intent" value="create" />
+
+            {formError !== null && (
+              <p id="org-error" role="alert" class="projects-alert">{formError}</p>
+            )}
+
+            <div class="field">
+              <label for="org-slug">Slug</label>
+              <input
+                id="org-slug"
+                name="slug"
+                type="text"
+                class="input"
+                required
+                autocomplete="off"
+                spellcheck="false"
+                placeholder="acme"
+                aria-describedby="slug-hint"
+                aria-invalid={formError !== null ? 'true' : undefined}
+              />
+              <p id="slug-hint" class="text-muted org-hint">
+                Lowercase letters, digits and dashes. It names the board forever.
+              </p>
+            </div>
+
+            <div class="field">
+              <label for="org-name">Display name</label>
+              <input
+                id="org-name"
+                name="name"
+                type="text"
+                class="input"
+                required
+                maxlength={MAX_ORG_NAME_LENGTH}
+                autocomplete="off"
+                placeholder="Acme Corporation"
+              />
+            </div>
+
+            <div class="field">
+              <label for="org-password">Shared password</label>
+              <input
+                id="org-password"
+                name="password"
+                type="password"
+                class="input"
+                required
+                minlength={MIN_PASSWORD_LENGTH}
+                autocomplete="new-password"
+                aria-describedby="password-hint"
+              />
+              <p id="password-hint" class="text-muted org-hint">
+                At least {MIN_PASSWORD_LENGTH} characters. Everyone in this organization
+                signs in with it, so treat it as one shared secret.
+              </p>
+            </div>
+
+            <button type="submit" class="btn btn-primary btn-block">Create organization</button>
+          </form>
+        </aside>
+      </div>
+    )}
+  </main>
+</Layout>

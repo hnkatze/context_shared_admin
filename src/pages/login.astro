@@ -3,10 +3,15 @@ import Layout from '../layouts/Layout.astro';
 import {
   SESSION_COOKIE,
   allowLoginAttempt,
-  isSessionValid,
+  burnPasswordCheck,
+  isRootId,
   issueSession,
-  verifyPassword,
+  verifyAgainst,
+  verifyRoot,
+  type Session,
 } from '../lib/auth';
+import { orgCredential } from '../lib/db';
+import { currentSession } from '../lib/session';
 
 const REDIRECT_BASE = 'http://internal.invalid';
 
@@ -41,12 +46,29 @@ function clientKey(): string {
   }
 }
 
-type Outcome = 'wrong-password' | 'rate-limited' | 'misconfigured';
+type Outcome = 'wrong-credentials' | 'rate-limited' | 'misconfigured';
+
+/** An id that is not the super admin's must be an organization id, or it is refused early. */
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+function asUuid(value: string): string | null {
+  return UUID.test(value) ? value : null;
+}
+
+function storeSession(session: Session): void {
+  Astro.cookies.set(SESSION_COOKIE, session.value, {
+    httpOnly: true,
+    secure: import.meta.env.PROD,
+    sameSite: 'lax',
+    path: '/',
+    maxAge: session.maxAge,
+  });
+}
 
 const MESSAGES: Record<Outcome, string> = {
-  // Deliberately identical wording for a wrong password and an empty field: the form
-  // must not tell an attacker which half of the guess was right.
-  'wrong-password': 'Incorrect password.',
+  // One wording for an unknown id, a wrong password and an empty field. The form must not
+  // tell an attacker which half of the guess was right, or which ids exist at all.
+  'wrong-credentials': 'Incorrect id or password.',
   'rate-limited': 'Too many attempts. Wait a few minutes and try again.',
   'misconfigured': 'The panel is missing its login configuration. Check the server environment.',
 };
@@ -54,12 +76,15 @@ const MESSAGES: Record<Outcome, string> = {
 let outcome: Outcome | null = null;
 const next = safeNext(Astro.url.searchParams.get('next'));
 
-if (isSessionValid(Astro.cookies.get(SESSION_COOKIE)?.value)) {
-  return Astro.redirect(next, 303);
+const signedIn = currentSession(Astro.cookies);
+if (signedIn !== null) {
+  return Astro.redirect(signedIn.kind === 'root' ? '/organizations' : next, 303);
 }
 
 if (Astro.request.method === 'POST') {
   const form = await Astro.request.formData();
+  const submittedId = form.get('id');
+  const id = typeof submittedId === 'string' ? submittedId.trim() : '';
   const submitted = form.get('password');
   const password = typeof submitted === 'string' ? submitted : '';
   const submittedNext = form.get('next');
@@ -67,20 +92,35 @@ if (Astro.request.method === 'POST') {
 
   if (!allowLoginAttempt(clientKey())) {
     outcome = 'rate-limited';
+  } else if (id === '' || password === '') {
+    // An empty field is a guess like any other: same bucket, same words, same work.
+    burnPasswordCheck(password);
+    outcome = 'wrong-credentials';
   } else {
     try {
-      if (verifyPassword(password)) {
-        const session = issueSession();
-        Astro.cookies.set(SESSION_COOKIE, session.value, {
-          httpOnly: true,
-          secure: import.meta.env.PROD,
-          sameSite: 'lax',
-          path: '/',
-          maxAge: session.maxAge,
-        });
-        return Astro.redirect(target, 303);
+      if (isRootId(id)) {
+        if (!verifyRoot(id, password)) {
+          outcome = 'wrong-credentials';
+        } else {
+          storeSession(issueSession({ kind: 'root' }));
+          // The root session has no board of its own; `next` is usually absent here.
+          return Astro.redirect(target === '/' ? '/organizations' : target, 303);
+        }
+      } else {
+        const orgId = asUuid(id);
+        const hash = orgId === null ? null : await orgCredential(orgId);
+        if (orgId === null || hash === null) {
+          // Spend the same work a real organization costs, so how long this took cannot
+          // tell an attacker which ids exist.
+          burnPasswordCheck(password);
+          outcome = 'wrong-credentials';
+        } else if (verifyAgainst(password, hash, 'the organization password hash')) {
+          storeSession(issueSession({ kind: 'org', orgId }));
+          return Astro.redirect(target, 303);
+        } else {
+          outcome = 'wrong-credentials';
+        }
       }
-      outcome = 'wrong-password';
     } catch {
       outcome = 'misconfigured';
     }
@@ -159,16 +199,31 @@ if (outcome !== null) Astro.response.status = outcome === 'rate-limited' ? 429 :
           )}
 
           <div class="field">
-            <label for="password">Admin password</label>
+            <label for="id">Organization id, or the admin id</label>
+            <input
+              id="id"
+              name="id"
+              type="text"
+              required
+              autocomplete="username"
+              autofocus
+              spellcheck="false"
+              aria-describedby={outcome !== null ? 'login-error' : undefined}
+              aria-invalid={outcome === 'wrong-credentials' ? 'true' : undefined}
+              class="input login-input login-id"
+            />
+          </div>
+
+          <div class="field">
+            <label for="password">Password</label>
             <input
               id="password"
               name="password"
               type="password"
               required
               autocomplete="current-password"
-              autofocus
               aria-describedby={outcome !== null ? 'login-error' : undefined}
-              aria-invalid={outcome === 'wrong-password' ? 'true' : undefined}
+              aria-invalid={outcome === 'wrong-credentials' ? 'true' : undefined}
               class="input login-input"
             />
           </div>

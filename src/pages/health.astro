@@ -1,6 +1,6 @@
 ---
 import Layout from '../layouts/Layout.astro';
-import { panelOrgId } from '../lib/db';
+import { sessionOrgId } from '../lib/session';
 import {
   STALE_AFTER_DAYS,
   describeFork,
@@ -46,7 +46,9 @@ let health: BoardHealth = EMPTY;
 let failure: string | null = null;
 
 try {
-  health = await loadBoardHealth(await panelOrgId());
+  const orgId = sessionOrgId(Astro.cookies);
+  if (orgId === null) throw new Error('this page needs an organization session');
+  health = await loadBoardHealth(orgId);
 } catch (error) {
   failure = error instanceof Error ? error.message : String(error);
 }
