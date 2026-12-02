@@ -379,3 +379,452 @@ textarea.input { min-height: 90px; resize: vertical; }
     transition-duration: 0.01ms !important;
   }
 }
+
+/* ── Page furniture, shared by every page ──────────────────────────────────────
+   These began as one page's inline declarations and turned out identical on the next
+   page, so they are named once here instead of once per page. Values are verbatim. */
+.panel-main { padding-block: var(--space-8); }
+.page-intro { max-width: 720px; }
+/* The title and the detail line of a standing message, same on every page that has one. */
+.alert-title { font-size: 17px; margin: 0 0 var(--space-1); }
+.alert-detail { margin: 0; font-size: 12px; overflow-wrap: anywhere; }
+/* A section label that sits in a row: `.eyebrow` is a serif block with a wide margin,
+   these are UI labels in body type. */
+.section-heading { font-family: var(--font-body); margin-bottom: var(--space-2); }
+/* Between two inline values: a slash, a dot, a tilde. */
+.sep { padding: 0 6px; }
+/* The row vocabulary, shared by /cards and the board: both render the same row, so
+   none of it is page-specific. Values are verbatim from the markup they replaced. */
+.row-key-line { margin: 0; font-size: 13px; color: var(--color-neutral-700); }
+.row-key { color: var(--color-text); }
+.row-summary-text { margin: var(--space-1) 0 0; font-size: 17px; line-height: 1.35; max-width: 72ch; }
+.row-meta { flex: 0 0 auto; text-align: right; font-size: 12px; color: var(--color-neutral-600); }
+.row-meta-line { margin: 0; }
+.row-meta-project { color: var(--color-text); }
+.row-meta-caret { margin: 0; color: var(--color-accent-700); }
+/* The count inside a tag: a filter chip on the board, a project chip on /cards. */
+.tag-count { opacity: .7; }
+.empty-note { margin: var(--space-4) 0 0; color: var(--color-neutral-700); }
+.page-lead { margin: var(--space-2) 0 0; font-size: 17px; color: var(--color-neutral-800); }
+/* A list that is rows, not bullets: the board's cards and the duplicate pairs here. */
+.plain-rows { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--color-divider); }
+/* The failure banner two pages share: a 3px rule and a wider padding than the
+   `.cards-alert` variant, which is a different shape and stays separate. */
+.alert-banner {
+  border-left: 3px solid var(--color-accent-2); background: var(--color-surface);
+  padding: var(--space-3) var(--space-4); border-radius: var(--radius-md);
+}
+/* A section label and its counter on one line. */
+.section-head {
+  display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-3);
+}
+
+/* ── Cards page ────────────────────────────────────────────────────────────────
+   Declarations moved out of cards.astro's `style="…"` attributes, values verbatim.
+   They live here so they can be overridden and so they can carry states. */
+
+.cards-intro-text {
+  margin: var(--space-2) 0 0; font-size: 17px;
+  color: var(--color-neutral-800); max-width: 64ch;
+}
+
+/* Standing messages. The left rule is the only difference between neutral and alarm,
+   and it is written after the shorthand so it wins on the longhand it overrides. */
+.cards-notice, .cards-alert {
+  border: 1px solid var(--color-divider); border-radius: var(--radius-md);
+  background: var(--color-surface); padding: var(--space-3);
+  margin-bottom: var(--space-6); font-size: 14px;
+}
+.cards-notice { border-left: 2px solid var(--color-accent); }
+.cards-alert { border-left: 2px solid var(--color-accent-2); }
+
+/* Filters. `.field` carries a bottom margin the inline row already spaces. */
+.cards-search { margin-bottom: var(--space-4); }
+.cards-search-row { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--space-3); }
+.cards-field-wide { flex: 1 1 320px; max-width: 420px; margin-bottom: 0; }
+.cards-field-narrow { flex: 0 1 220px; margin-bottom: 0; }
+
+.cards-project-nav { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-bottom: var(--space-4); }
+.cards-project-tag { gap: 6px; }
+
+.cards-toolbar {
+  display: flex; flex-wrap: wrap; align-items: baseline;
+  justify-content: space-between; gap: var(--space-3);
+}
+
+.cards-rows { margin: 0; padding: 0; border-top: 1px solid var(--color-divider); }
+.cards-row { border-bottom: 1px solid var(--color-divider); }
+/* The card the operator opened is marked, not styled: no other rule targets <details>. */
+.cards-row-target { border-left: 2px solid var(--color-accent-2); background: var(--color-surface); }
+
+.cards-summary {
+  display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between;
+  gap: var(--space-4); padding: var(--space-3); cursor: pointer;
+}
+.cards-summary-main { flex: 1 1 460px; min-width: 0; }
+.cards-no-refs { margin-top: var(--space-2); }
+/* The roles a card is about, as tags under its summary. */
+.cards-roles { display: flex; flex-wrap: wrap; gap: var(--space-1); margin-top: var(--space-2); }
+
+
+.cards-body { padding: 0 var(--space-3) var(--space-4); }
+.cards-whynot {
+  max-width: 64ch; margin: 0 0 var(--space-4); padding-left: var(--space-3);
+  border-left: 2px solid var(--color-accent);
+  font-size: 19px; font-style: italic; line-height: 1.45;
+}
+.cards-columns {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: var(--space-4);
+}
+.cards-note { margin: 0; font-size: 13px; max-width: 60ch; }
+.cards-quiet { margin: 0; font-size: 13px; }
+.cards-quiet-after { margin: var(--space-1) 0 0; font-size: 13px; }
+
+.cards-decisions { margin: 0; padding: 0; font-size: 14px; max-width: 60ch; }
+.cards-decision { margin-bottom: var(--space-3); }
+.cards-decision-line { margin: 0; }
+.cards-rejected { text-decoration-color: var(--color-accent-2); text-decoration-thickness: 2px; }
+
+.cards-list { list-style: disc; margin: 0; padding-left: 1.1em; font-size: 14px; max-width: 60ch; }
+.cards-list-item { margin-bottom: var(--space-2); }
+
+.cards-refs { margin: 0; padding: 0; font-size: 13px; max-width: 60ch; }
+.cards-ref { margin-bottom: var(--space-1); overflow-wrap: anywhere; }
+.cards-ref-kind { color: var(--color-neutral-700); }
+
+.cards-provenance {
+  display: grid; grid-template-columns: auto 1fr;
+  gap: var(--space-1) var(--space-3); margin: 0; font-size: 13px;
+}
+.cards-provenance-value { margin: 0; }
+.cards-tags { display: flex; flex-wrap: wrap; gap: var(--space-1); }
+
+.cards-actions {
+  margin-top: var(--space-4); padding-top: var(--space-3);
+  border-top: 1px solid var(--color-divider);
+}
+.cards-confirm-title { font-size: 20px; margin: 0 0 var(--space-2); }
+.cards-confirm-body { max-width: 64ch; font-size: 14px; }
+.cards-confirm-error {
+  max-width: 64ch; font-size: 13px; padding: var(--space-2); margin: 0 0 var(--space-3);
+  color: var(--color-accent-2-800); background: var(--color-accent-2-100);
+  border: 1px solid var(--color-accent-2-300); border-radius: var(--radius-md);
+}
+.cards-confirm-field { max-width: 400px; }
+.cards-confirm-input { font-family: var(--font-mono); }
+.cards-confirm-actions { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+
+/* ── Health page ───────────────────────────────────────────────────────────────
+   Declarations moved out of health.astro, values verbatim. */
+
+.health-intro-text { margin: var(--space-2) 0 0; font-size: 17px; color: var(--color-neutral-800); }
+
+.health-heading-roomy { margin-bottom: var(--space-3); }
+.health-signals {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: var(--space-6);
+}
+.health-signal { min-width: 0; }
+.health-signal-row { display: flex; }
+.health-num {
+  flex: none; font-family: var(--font-heading);
+  font-weight: var(--font-heading-weight); font-size: 76px;
+}
+/* Reuses `.card-title`'s display type; this class adds only the gap above it. */
+.health-signal-label { margin: var(--space-3) 0 0; }
+.health-signal-note {
+  margin: var(--space-1) 0 0; max-width: 34ch;
+  font-size: 13px; color: var(--color-neutral-700);
+}
+.health-bar {
+  height: 4px; margin-top: var(--space-2); background: var(--color-neutral-200);
+  border-radius: var(--radius-sm);
+}
+/* The fill's width and tint come from the data, so those two stay inline; only the
+   static half is here. */
+.health-bar-fill { height: 4px; border-radius: var(--radius-sm); }
+
+.health-section { margin-top: var(--space-8); }
+.health-empty { max-width: 60ch; color: var(--color-neutral-700); }
+.health-empty-narrow { max-width: 52ch; color: var(--color-neutral-700); }
+.health-capped {
+  margin: 0 0 var(--space-2); max-width: 60ch;
+  font-size: 13px; color: var(--color-neutral-700);
+}
+.health-capped-narrow {
+  margin: 0 0 var(--space-2); max-width: 52ch;
+  font-size: 13px; color: var(--color-neutral-700);
+}
+
+.health-key { display: block; font-size: 13px; }
+.health-summary { display: block; max-width: 64ch; color: var(--color-neutral-800); }
+.health-nowrap { white-space: nowrap; }
+.health-relative { display: block; font-size: 12px; color: var(--color-neutral-700); }
+.health-cell-end { text-align: right; }
+
+.health-columns {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+  gap: var(--space-8); margin-top: var(--space-8);
+}
+.health-rows { border-top: 1px solid var(--color-divider); }
+.health-row {
+  display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between;
+  gap: var(--space-3); padding: var(--space-2) 0;
+  border-bottom: 1px solid var(--color-divider);
+}
+.health-row-main { flex: 1 1 240px; min-width: 0; }
+.health-row-key { margin: 0; font-size: 13px; }
+.health-row-summary { margin: var(--space-1) 0 0; max-width: 52ch; }
+.health-row-meta {
+  margin: var(--space-1) 0 0; font-size: 12px; color: var(--color-neutral-700);
+}
+.health-tag-shift { margin-left: var(--space-2); }
+
+.health-fork { padding: var(--space-2) 0; border-bottom: 1px solid var(--color-divider); }
+.health-fork-line { margin: 0; }
+.health-fork-suspect { color: var(--color-accent-2-700); }
+.health-fork-note {
+  margin: var(--space-1) 0 0; max-width: 52ch;
+  font-size: 13px; color: var(--color-neutral-700);
+}
+.health-fork-link { padding-left: 0; }
+
+/* ── Keys page ────────────────────────────────────────────────────────────────
+   Declarations moved out of keys.astro and out of its two hoisted *_STYLE
+   constants, values verbatim. */
+
+.keys-intro { margin-bottom: var(--space-6); }
+/* `.eyebrow` here keeps its own margin: only the family changes, so this is not
+   `.section-heading`, which would also tighten the gap. */
+.keys-heading { font-family: var(--font-body); }
+.keys-lead { max-width: 66ch; margin-top: var(--space-3); }
+
+.keys-alert {
+  border: 2px solid var(--color-accent-2); border-radius: var(--radius-lg);
+  background: var(--color-surface); padding: var(--space-4);
+  margin-bottom: var(--space-6);
+}
+.keys-alert-title { font-size: 20px; }
+.keys-alert-detail { font-size: 13px; overflow-wrap: anywhere; margin: 0; }
+
+.keys-token-head {
+  display: flex; flex-wrap: wrap; align-items: baseline;
+  justify-content: space-between; gap: var(--space-3);
+}
+.keys-token-title { font-size: 25px; margin: 0; }
+.keys-token-instruction { margin: var(--space-3) 0 var(--space-2); }
+.keys-token {
+  display: block; padding: var(--space-3); margin-bottom: var(--space-3);
+  font-size: 14px; overflow-wrap: anywhere; background: var(--color-bg);
+  border: 1px solid var(--color-divider); border-radius: var(--radius-md);
+}
+.keys-token-warning { max-width: 70ch; font-size: 14px; }
+
+.keys-confirm-title { font-size: 25px; margin: 0 0 var(--space-2); }
+.keys-confirm-body { max-width: 70ch; }
+.keys-confirm-meta { font-size: 13px; }
+.keys-confirm-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
+.keys-status {
+  border: 1px solid var(--color-divider); border-left: 2px solid var(--color-accent);
+  border-radius: var(--radius-md); background: var(--color-surface);
+  padding: var(--space-3); margin-bottom: var(--space-6); font-size: 14px;
+}
+
+.keys-columns { display: flex; flex-wrap: wrap; align-items: flex-start; gap: var(--space-8); }
+.keys-list { flex: 1 1 560px; min-width: 0; }
+.keys-empty { font-size: 14px; }
+.keys-name { font-weight: 500; }
+.keys-name-meta { display: block; font-size: 12px; }
+.keys-cell-prefix { font-size: 13px; white-space: nowrap; }
+.keys-cell-used { font-size: 13px; white-space: nowrap; }
+.keys-cell-actions { text-align: right; white-space: nowrap; }
+.keys-revoked-meta { font-size: 12px; }
+.keys-footnote { max-width: 70ch; margin-top: var(--space-3); font-size: 13px; }
+
+.keys-issue {
+  flex: 0 1 300px; min-width: 260px; border-left: 2px solid var(--color-accent);
+  padding-left: var(--space-4);
+}
+.keys-form-error {
+  font-size: 13px; padding: var(--space-2); margin-bottom: var(--space-3);
+  color: var(--color-accent-2-800); background: var(--color-accent-2-100);
+  border: 1px solid var(--color-accent-2-300); border-radius: var(--radius-md);
+}
+.keys-hint { font-size: 12px; margin: var(--space-1) 0 0; }
+
+/* ── Board page ───────────────────────────────────────────────────────────────
+   Declarations moved out of index.astro, values verbatim. */
+
+.board-header {
+  display: flex; flex-wrap: wrap; align-items: flex-end;
+  justify-content: space-between; gap: var(--space-4);
+}
+.board-intro { max-width: 620px; }
+.board-meta { text-align: right; font-size: 12px; color: var(--color-neutral-600); }
+.board-line { margin: 0; }
+
+.board-search { max-width: 560px; }
+.board-search-field { margin-bottom: var(--space-2); }
+.board-chips { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-top: var(--space-4); }
+.board-chip { text-decoration: none; gap: 6px; }
+/* The selected chip was the one declaration in this file already pretending to be a
+   state: a string spliced into a template literal. It is a class now. */
+.board-chip-active { font-weight: 600; box-shadow: inset 0 0 0 1px var(--color-accent-600); }
+
+.board-cards { margin-top: var(--space-6); }
+.board-row {
+  display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between;
+  gap: var(--space-4); padding: var(--space-3) 0;
+  border-bottom: 1px solid var(--color-divider);
+}
+.board-row-main { flex: 1 1 480px; min-width: 0; }
+.board-tags {
+  list-style: none; display: flex; flex-wrap: wrap; gap: var(--space-1);
+  margin: var(--space-2) 0 0; padding: 0;
+}
+
+/* ── Sign-in page ────────────────────────────────────────────────────────────
+   Declarations moved out of login.astro, values verbatim. This page is a full
+   split-screen, so most of it is layout the component classes do not carry. */
+
+.login-split { display: flex; flex-wrap: wrap; align-items: stretch; min-height: 100dvh; }
+.login-masthead {
+  flex: 1.3 1 30rem; display: flex; flex-direction: column; justify-content: space-between;
+  gap: var(--space-8);
+  padding: clamp(var(--space-6), 5vw, calc(var(--space-8) * 1.6));
+  background: var(--color-bg);
+}
+/* Two of these labels differ only in how far they sit from what follows. */
+.login-kicker { color: var(--color-neutral-700); margin-bottom: var(--space-4); }
+.login-kicker-tight { color: var(--color-neutral-700); margin-bottom: var(--space-1); }
+.login-title { font-size: clamp(44px, 7vw, 76px); letter-spacing: -0.03em; }
+.login-rule { margin: var(--space-6) 0; }
+.login-claim {
+  margin: 0; max-width: 22ch; font-family: var(--font-heading); font-size: 25px;
+  line-height: 1.24; border-left: 2px solid var(--color-accent-2);
+  padding-left: var(--space-3);
+}
+.login-blurb {
+  margin: var(--space-4) 0 0; max-width: 48ch;
+  font-size: 14px; color: var(--color-neutral-700);
+}
+.login-plate-row { display: flex; align-items: flex-start; gap: var(--space-4); }
+.login-num {
+  flex: none; font-family: var(--font-heading);
+  font-weight: var(--font-heading-weight); font-size: 64px;
+}
+.login-plate-copy { max-width: 34ch; }
+.login-plate-note { margin: 0; font-size: 13px; color: var(--color-neutral-700); }
+
+.login-form-panel {
+  flex: 1 1 24rem; display: flex; flex-direction: column; justify-content: center;
+  padding: clamp(var(--space-6), 5vw, calc(var(--space-8) * 1.6));
+  background: var(--color-surface);
+}
+.login-form-inner { width: 100%; max-width: 40ch; }
+.login-restricted { margin: 0 0 var(--space-3); }
+.login-heading { margin: 0 0 var(--space-2); }
+.login-lede {
+  margin: 0 0 var(--space-6); font-size: 14px; color: var(--color-neutral-700);
+}
+.login-error {
+  display: flex; gap: var(--space-2); margin: 0 0 var(--space-4);
+  padding: var(--space-2) var(--space-3); font-size: 13px;
+  color: var(--color-accent-2-800); background: var(--color-accent-2-100);
+  border-left: 2px solid var(--color-accent-2); border-radius: var(--radius-sm);
+}
+.login-error-mark { font-weight: 600; }
+.login-input {
+  min-height: calc(var(--space-8) + var(--space-1)); font-size: 15px;
+  padding-inline: var(--space-2);
+}
+/* An organization id is a uuid and reads better as one. */
+.login-id { font-family: var(--font-mono); font-size: 14px; }
+.login-submit {
+  margin-top: var(--space-4); min-height: calc(var(--space-8) + var(--space-1));
+  font-size: 20px; font-weight: 600; letter-spacing: -0.01em;
+}
+.login-footnote {
+  margin: var(--space-6) 0 0; font-size: 12px; color: var(--color-neutral-700);
+}
+
+/* ── The masthead, which lives in the layout rather than in a page ─────────── */
+
+.masthead-brand { margin-right: 0; }
+.masthead-actions { display: flex; align-items: center; gap: var(--space-3); }
+.masthead-signout { font-size: 13px; padding: var(--space-1) var(--space-3); }
+
+/* ── Projects page ───────────────────────────────────────────────────────────
+   Declarations moved out of projects.astro, values verbatim. */
+
+.projects-status {
+  border-left: 3px solid var(--color-accent); background: var(--color-surface);
+  margin: 0 0 var(--space-4); padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-md); font-size: 14px;
+}
+.projects-alert {
+  border-left: 3px solid var(--color-accent-2); background: var(--color-surface);
+  margin: 0 0 var(--space-4); padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-md); font-size: 14px;
+}
+.projects-failure {
+  border-left: 3px solid var(--color-accent-2); background: var(--color-surface);
+  margin: 0; padding: var(--space-3); border-radius: var(--radius-md);
+  font-size: 12px; overflow-wrap: anywhere;
+}
+
+.projects-quiet { color: var(--color-neutral-700); }
+.projects-quiet-sm { color: var(--color-neutral-700); font-size: 14px; }
+.projects-note { max-width: 640px; font-size: 14px; color: var(--color-neutral-700); }
+
+/* The row being renamed is marked, not decorated. It used to be a conditional
+   inline style -- the same fake state the board's active chip had. */
+.projects-row-editing { background: var(--color-surface); }
+.projects-name-cell { min-width: 260px; }
+.projects-cell-end { text-align: right; }
+.projects-actions-cell { text-align: right; white-space: nowrap; }
+.projects-cancel { margin-left: var(--space-1); }
+
+.projects-create {
+  margin-bottom: var(--space-6); padding-bottom: var(--space-4);
+  border-bottom: 1px solid var(--color-divider);
+}
+.projects-create-form {
+  display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--space-3);
+  max-width: 760px;
+}
+.projects-create-form .field { flex: 1 1 240px; margin-bottom: 0; }
+.projects-hint { font-size: 12px; margin: var(--space-1) 0 0; }
+.projects-confirm { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-top: var(--space-3); }
+.projects-dupes { margin-top: var(--space-8); }
+.projects-dupe-row {
+  display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-2);
+  padding: var(--space-2) 0; border-bottom: 1px solid var(--color-divider);
+}
+
+/* ── Organizations page (the super admin's) ─────────────────────────────────── */
+
+.org-columns { display: flex; flex-wrap: wrap; align-items: flex-start; gap: var(--space-8); }
+.org-list { flex: 1 1 560px; min-width: 0; }
+.org-create {
+  flex: 0 1 340px; min-width: 280px;
+  border-left: 2px solid var(--color-accent); padding-left: var(--space-4);
+}
+.org-id { font-size: 12px; overflow-wrap: anywhere; }
+.org-notice {
+  border-left: 3px solid var(--color-accent); background: var(--color-surface);
+  margin: 0 0 var(--space-4); padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-md); font-size: 14px;
+}
+.org-alert {
+  border-left: 3px solid var(--color-accent-2); background: var(--color-surface);
+  margin: 0 0 var(--space-4); padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-md); font-size: 14px;
+}
+.org-hint { font-size: 12px; margin: var(--space-1) 0 0; }
+.org-footnote { max-width: 70ch; margin-top: var(--space-3); font-size: 13px; }
+.org-rotate {
+  margin-top: var(--space-4); padding-top: var(--space-3);
+  border-top: 1px solid var(--color-divider); max-width: 420px;
+}
