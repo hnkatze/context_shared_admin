@@ -33,6 +33,8 @@ export type CardView = {
   readonly gotchas: readonly string[];
   readonly consumerNotes: readonly string[];
   readonly tags: readonly string[];
+  /** BE, FE, MB, CLOUD. Empty means the card states no role, not that it states all. */
+  readonly roles: readonly string[];
   readonly author: string;
   readonly createdAt: Date;
   readonly updatedAt: Date;
@@ -46,10 +48,15 @@ export type ProjectFacet = {
   readonly count: number;
 };
 
+/** The closed role vocabulary, mirrored by the check constraint in migration 0007. */
+export const ROLES = ["BE", "FE", "MB", "CLOUD"] as const;
+
 export type CardFilters = {
   readonly query: string;
   readonly module: string;
   readonly project: string;
+  /** '' means every role; otherwise one of `ROLES`. */
+  readonly role: string;
 };
 
 export type CardsView = {
@@ -81,6 +88,7 @@ type CardRow = {
   readonly consumer_notes: readonly string[];
   readonly source_refs: unknown;
   readonly tags: readonly string[];
+  readonly roles: readonly string[];
   readonly author: string;
   readonly created_at: Date;
   readonly updated_at: Date;
@@ -140,6 +148,7 @@ function toCardView(row: CardRow): CardView {
     gotchas: row.gotchas,
     consumerNotes: row.consumer_notes,
     tags: row.tags,
+    roles: row.roles,
     author: row.author,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
@@ -149,7 +158,7 @@ function toCardView(row: CardRow): CardView {
 }
 
 const CARD_COLUMNS = `c.card_key, c.module, c.summary, c.why_not_obvious, c.decisions,
-          c.gotchas, c.consumer_notes, c.source_refs, c.tags, c.author,
+          c.gotchas, c.consumer_notes, c.source_refs, c.tags, c.roles, c.author,
           c.created_at, c.updated_at, p.slug as project_slug, p.name as project_name`;
 
 /** A null parameter makes its filter branch true, so no filter value is ever spliced into SQL. */
@@ -162,6 +171,7 @@ export async function loadCards(orgId: string, filters: CardFilters): Promise<Ca
     const query = nullable(filters.query);
     const module = nullable(filters.module);
     const project = nullable(filters.project);
+    const role = nullable(filters.role);
 
     const cardResult = await client.query<CardRow & MatchCount>(
       `select ${CARD_COLUMNS}, (count(*) over ())::int as match_count
@@ -170,9 +180,10 @@ export async function loadCards(orgId: string, filters: CardFilters): Promise<Ca
         where ($1::text is null or c.search_vector @@ plainto_tsquery('simple', $1))
           and ($2::text is null or c.module = $2)
           and ($3::text is null or p.slug = $3)
+          and ($4::text is null or $4 = any (c.roles))
         order by c.updated_at desc
         limit ${MAX_CARDS}`,
-      [query, module, project],
+      [query, module, project, role],
     );
 
     // Every module on the board, not only the ones surviving the filters: a select that

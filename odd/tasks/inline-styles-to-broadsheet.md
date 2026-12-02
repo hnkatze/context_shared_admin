@@ -43,9 +43,9 @@ outrank those state rules.
 | T2 | S1-S7 | inline (health.astro) | `ff86e3d` |
 | T3 | S1-S7 | inline (keys.astro) | `759ac3c` |
 | T4 | S1-S7 | worker (index.astro) | — |
-| T5 | S1-S7 | worker (login.astro + Layout.astro) | — |
-| T6 | S1-S7 | worker (projects.astro) | — |
-| T7 | S1, S4 | inline (CLAUDE.md debt line, final count) | — |
+| T5 | S1-S7 | inline (login.astro + Layout.astro) | `11df5c9` |
+| T6 | S1-S7 | inline (projects.astro) | `66c4aed` |
+| T7 | S1, S4 | inline (CLAUDE.md debt line, final count) | `66c4aed` |
 
 ## Log
 
@@ -76,3 +76,15 @@ with four.
 **L8** the board's selected chip was the one declaration in these pages already pretending to be a
 state — spliced into a template literal. It is `board-chip-active` now, which is the point of this
 whole feature in one line.
+**L9** closed. `grep -rn 'style=' src --include=*.astro` returns exactly one line: the health
+meter's fill. Six pages and the layout went from ~210 blocks to one, and the shared vocabulary at
+the top of the stylesheet is what let the last three pages cost so little: `page-intro`,
+`page-lead`, `section-heading`, `section-head`, `alert-banner`, `alert-title`, `alert-detail`,
+`plain-rows`, `row-*`, `tag-count`, `sep`, `panel-main`. Two more states stopped being strings
+(`board-chip-active`, `projects-row-editing`) — an inline style cannot carry a state, so those were
+not style debt, they were fake states.
+**L10** the verification that made this safe to do at that speed: for every page, an exact
+normalised comparison of every declaration in the removed `style="…"` attributes against the
+stylesheet, plus a check that no page-specific class is used without being defined and none is
+defined without being used. Values moved verbatim, so the check is decisive; it caught nothing at
+the end but reported a real mismatch twice along the way.

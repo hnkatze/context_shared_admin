@@ -1,7 +1,7 @@
 ---
 import Layout from '../layouts/Layout.astro';
 import { panelOrgId } from '../lib/db';
-import { deleteCard, findCard, loadCards, type CardView, type CardsView } from '../lib/cards';
+import { ROLES, deleteCard, findCard, loadCards, type CardView, type CardsView } from '../lib/cards';
 
 /**
  * `confirm` renders the whole card again rather than a dialog: the operator has to be able to
@@ -41,6 +41,7 @@ const params = Astro.url.searchParams;
 const query = (params.get('q') ?? '').trim();
 const moduleFilter = (params.get('module') ?? '').trim();
 const projectFilter = (params.get('project') ?? '').trim();
+const roleFilter = (params.get('role') ?? '').trim();
 
 /** Every link rebuilds the whole filter state; an empty override drops that parameter. */
 function cardsHref(overrides: Readonly<Record<string, string>>): string {
@@ -48,6 +49,7 @@ function cardsHref(overrides: Readonly<Record<string, string>>): string {
   if (query !== '') next.set('q', query);
   if (moduleFilter !== '') next.set('module', moduleFilter);
   if (projectFilter !== '') next.set('project', projectFilter);
+  if (roleFilter !== '') next.set('role', roleFilter);
   for (const [key, value] of Object.entries(overrides)) {
     if (value === '') next.delete(key);
     else next.set(key, value);
@@ -143,6 +145,7 @@ if (orgId !== null && failure === null) {
       query,
       module: moduleFilter,
       project: projectFilter,
+      role: roleFilter,
     });
   } catch (error) {
     failure = describe(error);
@@ -160,7 +163,7 @@ const listed: readonly CardView[] =
     ? [target, ...view.cards]
     : view.cards;
 
-const filtered = query !== '' || moduleFilter !== '' || projectFilter !== '';
+const filtered = query !== '' || moduleFilter !== '' || projectFilter !== '' || roleFilter !== '';
 const countLabel = filtered
   ? `${view.total} ${view.total === 1 ? 'card matches' : 'cards match'} these filters`
   : `${view.total} ${view.total === 1 ? 'card' : 'cards'} published`;
@@ -241,6 +244,16 @@ const projectName =
               </select>
             </div>
 
+            <div class="field cards-field-narrow">
+              <label for="role">Role</label>
+              <select id="role" class="input" name="role">
+                <option value="">Every role</option>
+                {ROLES.map((role) => (
+                  <option value={role} selected={role === roleFilter}>{role}</option>
+                ))}
+              </select>
+            </div>
+
             {projectFilter !== '' && <input type="hidden" name="project" value={projectFilter} />}
 
             <button type="submit" class="btn btn-primary">Apply</button>
@@ -307,6 +320,13 @@ const projectName =
                           <p class="row-summary-text">
                             {card.summary}
                           </p>
+                          {card.roles.length > 0 && (
+                            <span class="cards-roles">
+                              {card.roles.map((role) => (
+                                <span class="tag tag-neutral">{role}</span>
+                              ))}
+                            </span>
+                          )}
                           {unverifiable && (
                             <span class="tag tag-accent-2 cards-no-refs">
                               no source refs

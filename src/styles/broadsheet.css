@@ -463,6 +463,8 @@ textarea.input { min-height: 90px; resize: vertical; }
 }
 .cards-summary-main { flex: 1 1 460px; min-width: 0; }
 .cards-no-refs { margin-top: var(--space-2); }
+/* The roles a card is about, as tags under its summary. */
+.cards-roles { display: flex; flex-wrap: wrap; gap: var(--space-1); margin-top: var(--space-2); }
 
 
 .cards-body { padding: 0 var(--space-3) var(--space-4); }
