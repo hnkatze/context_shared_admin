@@ -786,6 +786,17 @@ textarea.input { min-height: 90px; resize: vertical; }
 .projects-actions-cell { text-align: right; white-space: nowrap; }
 .projects-cancel { margin-left: var(--space-1); }
 
+.projects-create {
+  margin-bottom: var(--space-6); padding-bottom: var(--space-4);
+  border-bottom: 1px solid var(--color-divider);
+}
+.projects-create-form {
+  display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--space-3);
+  max-width: 760px;
+}
+.projects-create-form .field { flex: 1 1 240px; margin-bottom: 0; }
+.projects-hint { font-size: 12px; margin: var(--space-1) 0 0; }
+.projects-confirm { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-top: var(--space-3); }
 .projects-dupes { margin-top: var(--space-8); }
 .projects-dupe-row {
   display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-2);

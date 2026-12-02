@@ -4,6 +4,8 @@ import { withTenant } from '../lib/db';
 import { sessionOrgId } from '../lib/session';
 import {
   MAX_PROJECT_NAME_LENGTH,
+  PROJECT_SLUG_PATTERN,
+  createProject,
   findNearDuplicates,
   renameProject,
   type NearDuplicatePair,
@@ -29,6 +31,11 @@ let failure: string | null = null;
 let formError: string | null = null;
 let projects: ProjectRow[] = [];
 let editSlug = (Astro.url.searchParams.get('edit') ?? '').trim();
+// A near-duplicate is a question, not a refusal: the page keeps what was typed so the
+// operator can read it back and decide.
+let nearSlug = '';
+let nearName = '';
+let nearNearest: readonly string[] = [];
 
 // Resolved once per request and reused by the rename and the listing.
 // The org comes from the session. The middleware already guarantees an org session
@@ -37,8 +44,42 @@ const orgId = sessionOrgId(Astro.cookies);
 
 if (orgId !== null && Astro.request.method === 'POST') {
   const form = await Astro.request.formData();
+  const intent = textField(form, 'intent') ?? 'rename';
   const slug = textField(form, 'slug');
   const name = textField(form, 'name');
+
+  if (intent === 'create') {
+    const result = await createProject(
+      orgId,
+      slug ?? '',
+      name ?? '',
+      textField(form, 'confirm') === 'split',
+    );
+    switch (result.status) {
+      case 'created':
+        return Astro.redirect(`/projects?created=${encodeURIComponent(result.slug)}`, 303);
+      case 'near':
+        // Not a refusal: only the operator knows whether this is a typo or a real split,
+        // so the page asks, and the ask is the confirmation the insert needs.
+        nearSlug = slug ?? '';
+        nearName = name ?? '';
+        nearNearest = result.nearest;
+        break;
+      case 'taken':
+        formError = `The slug "${result.slug}" is already on this board.`;
+        editSlug = '';
+        break;
+      case 'rejected':
+      case 'failed':
+        formError = result.message;
+        editSlug = '';
+        break;
+      default: {
+        const _never: never = result;
+        throw new Error(`unhandled create result: ${String(_never)}`);
+      }
+    }
+  } else {
 
   if (slug === null || name === null) {
     formError = 'Both fields must be submitted as text.';
@@ -63,6 +104,7 @@ if (orgId !== null && Astro.request.method === 'POST') {
         throw new Error(`unhandled rename result: ${String(_never)}`);
       }
     }
+    }
   }
 }
 
@@ -85,6 +127,7 @@ if (orgId !== null) {
 
 const nearDuplicates = findNearDuplicates(projects);
 const renamed = Astro.url.searchParams.get('renamed');
+const createdSlug = Astro.url.searchParams.get('created');
 ---
 
 <Layout title="Projects">
@@ -100,10 +143,88 @@ const renamed = Astro.url.searchParams.get('renamed');
 
     <hr class="hr" />
 
+    {createdSlug !== null && (
+      <p role="status" class="projects-status">
+        Created <strong>{createdSlug}</strong>. It is empty, so it does not appear to an
+        agent until something is published into it.
+      </p>
+    )}
+
     {renamed !== null && (
       <p role="status" class="projects-status">
         Display name updated for <span class="mono">{renamed}</span>.
       </p>
+    )}
+
+    {nearNearest.length > 0 && (
+      <section role="alert" class="projects-alert">
+        <h2 class="alert-title">
+          Is <span class="mono">{nearSlug}</span> a different project?
+        </h2>
+        <p class="projects-note">
+          This board already has{' '}
+          {nearNearest.map((slug) => <span class="mono">{slug}</span>).reduce((left, right) => (
+            <>{left}, {right}</>
+          ))}
+          , and the two names are close enough that one is often a misspelling of the
+          other. Only you know which this is.
+        </p>
+        <form method="POST" class="projects-confirm">
+          <input type="hidden" name="intent" value="create" />
+          <input type="hidden" name="slug" value={nearSlug} />
+          <input type="hidden" name="name" value={nearName} />
+          <input type="hidden" name="confirm" value="split" />
+          <button type="submit" class="btn btn-danger">Create it anyway</button>
+          <a class="btn btn-secondary" href="/projects">Use the existing one</a>
+        </form>
+      </section>
+    )}
+
+    {failure === null && (
+      <section aria-labelledby="create-heading" class="projects-create">
+        <h2 id="create-heading" class="eyebrow section-heading">Create a project</h2>
+        <p class="projects-note">
+          Projects are created here and nowhere else. An agent that publishes into a name
+          this board does not have is refused, and the refusal names what exists.
+        </p>
+
+        <form method="POST" class="projects-create-form">
+          <input type="hidden" name="intent" value="create" />
+          <div class="field">
+            <label for="new-slug">Slug</label>
+            <input
+              id="new-slug"
+              name="slug"
+              type="text"
+              class="input"
+              required
+              pattern={PROJECT_SLUG_PATTERN.source}
+              autocomplete="off"
+              spellcheck="false"
+              placeholder="checkout-v2"
+              aria-describedby="new-slug-hint"
+            />
+            <p id="new-slug-hint" class="text-muted projects-hint">
+              Lowercase letters, digits and dashes. It is the address agents publish to,
+              and it never changes.
+            </p>
+          </div>
+          <div class="field">
+            <label for="new-name">Display name</label>
+            <input
+              id="new-name"
+              name="name"
+              type="text"
+              class="input"
+              required
+              maxlength={MAX_PROJECT_NAME_LENGTH}
+              autocomplete="off"
+              placeholder="Checkout v2"
+            />
+          </div>
+          <button type="submit" class="btn btn-primary">Create project</button>
+        </form>
+      </section>
     )}
 
     {formError !== null && (
