@@ -39,7 +39,7 @@ outrank those state rules.
 
 | ID | Specs | Route | Commit |
 |---|---|---|---|
-| T1 | S1-S7 | worker (cards.astro + class vocabulary) | — |
+| T1 | S1-S7 | inline (cards.astro + class vocabulary) | `f6defd1` |
 | T2 | S1-S7 | worker (health.astro) | — |
 | T3 | S1-S7 | worker (keys.astro) | — |
 | T4 | S1-S7 | worker (index.astro) | — |

@@ -380,15 +380,24 @@ textarea.input { min-height: 90px; resize: vertical; }
   }
 }
 
-/* ── Page body ─────────────────────────────────────────────────────────────────
-   The main region under the masthead. Shared by every panel page, not just /cards. */
+/* ── Page furniture, shared by every page ──────────────────────────────────────
+   These began as one page's inline declarations and turned out identical on the next
+   page, so they are named once here instead of once per page. Values are verbatim. */
 .panel-main { padding-block: var(--space-8); }
+.page-intro { max-width: 720px; }
+/* The title and the detail line of a standing message, same on every page that has one. */
+.alert-title { font-size: 17px; margin: 0 0 var(--space-1); }
+.alert-detail { margin: 0; font-size: 12px; overflow-wrap: anywhere; }
+/* A section label that sits in a row: `.eyebrow` is a serif block with a wide margin,
+   these are UI labels in body type. */
+.section-heading { font-family: var(--font-body); margin-bottom: var(--space-2); }
+/* Between two inline values: a slash, a dot, a tilde. */
+.sep { padding: 0 6px; }
 
 /* ── Cards page ────────────────────────────────────────────────────────────────
    Declarations moved out of cards.astro's `style="…"` attributes, values verbatim.
    They live here so they can be overridden and so they can carry states. */
 
-.cards-intro { max-width: 720px; }
 .cards-intro-text {
   margin: var(--space-2) 0 0; font-size: 17px;
   color: var(--color-neutral-800); max-width: 64ch;
@@ -403,8 +412,6 @@ textarea.input { min-height: 90px; resize: vertical; }
 }
 .cards-notice { border-left: 2px solid var(--color-accent); }
 .cards-alert { border-left: 2px solid var(--color-accent-2); }
-.cards-notice-title { font-size: 17px; margin: 0 0 var(--space-1); }
-.cards-notice-detail { margin: 0; font-size: 12px; overflow-wrap: anywhere; }
 
 /* Filters. `.field` carries a bottom margin the inline row already spaces. */
 .cards-search { margin-bottom: var(--space-4); }
@@ -420,8 +427,6 @@ textarea.input { min-height: 90px; resize: vertical; }
   display: flex; flex-wrap: wrap; align-items: baseline;
   justify-content: space-between; gap: var(--space-3);
 }
-/* `.eyebrow` is a serif block label with a wide margin; these two sit in a row. */
-.cards-section-heading { font-family: var(--font-body); margin-bottom: var(--space-2); }
 
 .cards-empty { margin: var(--space-4) 0 0; color: var(--color-neutral-700); }
 .cards-rows { margin: 0; padding: 0; border-top: 1px solid var(--color-divider); }
@@ -436,7 +441,6 @@ textarea.input { min-height: 90px; resize: vertical; }
 .cards-summary-main { flex: 1 1 460px; min-width: 0; }
 .cards-key-line { margin: 0; font-size: 13px; color: var(--color-neutral-700); }
 .cards-key { color: var(--color-text); }
-.cards-sep { padding: 0 6px; }
 .cards-summary-text { margin: var(--space-1) 0 0; font-size: 17px; line-height: 1.35; max-width: 72ch; }
 .cards-no-refs { margin-top: var(--space-2); }
 
@@ -492,3 +496,87 @@ textarea.input { min-height: 90px; resize: vertical; }
 .cards-confirm-field { max-width: 400px; }
 .cards-confirm-input { font-family: var(--font-mono); }
 .cards-confirm-actions { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+
+/* ── Health page ───────────────────────────────────────────────────────────────
+   Declarations moved out of health.astro, values verbatim. */
+
+.health-intro-text { margin: var(--space-2) 0 0; font-size: 17px; color: var(--color-neutral-800); }
+/* Heavier than the cards page banner: a 3px rule and a wider padding. Different
+   values, so a different class rather than a variant of `.cards-alert`. */
+.health-alert {
+  border-left: 3px solid var(--color-accent-2); background: var(--color-surface);
+  padding: var(--space-3) var(--space-4); border-radius: var(--radius-md);
+}
+
+.health-signals-head {
+  display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-3);
+}
+.health-heading-roomy { margin-bottom: var(--space-3); }
+.health-signals {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: var(--space-6);
+}
+.health-signal { min-width: 0; }
+.health-signal-row { display: flex; }
+.health-num {
+  flex: none; font-family: var(--font-heading);
+  font-weight: var(--font-heading-weight); font-size: 76px;
+}
+/* Reuses `.card-title`'s display type; this class adds only the gap above it. */
+.health-signal-label { margin: var(--space-3) 0 0; }
+.health-signal-note {
+  margin: var(--space-1) 0 0; max-width: 34ch;
+  font-size: 13px; color: var(--color-neutral-700);
+}
+.health-bar {
+  height: 4px; margin-top: var(--space-2); background: var(--color-neutral-200);
+  border-radius: var(--radius-sm);
+}
+/* The fill's width and tint come from the data, so those two stay inline; only the
+   static half is here. */
+.health-bar-fill { height: 4px; border-radius: var(--radius-sm); }
+
+.health-section { margin-top: var(--space-8); }
+.health-empty { max-width: 60ch; color: var(--color-neutral-700); }
+.health-empty-narrow { max-width: 52ch; color: var(--color-neutral-700); }
+.health-capped {
+  margin: 0 0 var(--space-2); max-width: 60ch;
+  font-size: 13px; color: var(--color-neutral-700);
+}
+.health-capped-narrow {
+  margin: 0 0 var(--space-2); max-width: 52ch;
+  font-size: 13px; color: var(--color-neutral-700);
+}
+
+.health-key { display: block; font-size: 13px; }
+.health-summary { display: block; max-width: 64ch; color: var(--color-neutral-800); }
+.health-nowrap { white-space: nowrap; }
+.health-relative { display: block; font-size: 12px; color: var(--color-neutral-700); }
+.health-cell-end { text-align: right; }
+
+.health-columns {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+  gap: var(--space-8); margin-top: var(--space-8);
+}
+.health-rows { border-top: 1px solid var(--color-divider); }
+.health-row {
+  display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between;
+  gap: var(--space-3); padding: var(--space-2) 0;
+  border-bottom: 1px solid var(--color-divider);
+}
+.health-row-main { flex: 1 1 240px; min-width: 0; }
+.health-row-key { margin: 0; font-size: 13px; }
+.health-row-summary { margin: var(--space-1) 0 0; max-width: 52ch; }
+.health-row-meta {
+  margin: var(--space-1) 0 0; font-size: 12px; color: var(--color-neutral-700);
+}
+.health-tag-shift { margin-left: var(--space-2); }
+
+.health-fork { padding: var(--space-2) 0; border-bottom: 1px solid var(--color-divider); }
+.health-fork-line { margin: 0; }
+.health-fork-suspect { color: var(--color-accent-2-700); }
+.health-fork-note {
+  margin: var(--space-1) 0 0; max-width: 52ch;
+  font-size: 13px; color: var(--color-neutral-700);
+}
+.health-fork-link { padding-left: 0; }

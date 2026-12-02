@@ -171,7 +171,7 @@ const projectName =
 
 <Layout title="Cards">
   <main id="main" class="anim-view shell panel-main">
-    <header class="cards-intro">
+    <header class="page-intro">
       <p class="eyebrow">Curation</p>
       <h1 class="display">Cards</h1>
       <p class="cards-intro-text">
@@ -184,10 +184,10 @@ const projectName =
 
     {failure !== null && (
       <section role="alert" aria-labelledby="failure-heading" class="cards-alert">
-        <h2 id="failure-heading" class="cards-notice-title">
+        <h2 id="failure-heading" class="alert-title">
           Could not reach the board
         </h2>
-        <p class="mono cards-notice-detail">{failure}</p>
+        <p class="mono alert-detail">{failure}</p>
       </section>
     )}
 
@@ -273,10 +273,10 @@ const projectName =
 
         <section aria-labelledby="cards-heading">
           <div class="cards-toolbar">
-            <h2 id="cards-heading" class="eyebrow cards-section-heading">
+            <h2 id="cards-heading" class="eyebrow section-heading">
               Cards on the board
             </h2>
-            <p class="eyebrow cards-section-heading">{countLabel}</p>
+            <p class="eyebrow section-heading">{countLabel}</p>
           </div>
 
           {listed.length === 0 ? (
@@ -301,7 +301,7 @@ const projectName =
                         <div class="cards-summary-main">
                           <p class="mono cards-key-line">
                             <span class="cards-key">{card.cardKey}</span>
-                            <span aria-hidden="true" class="cards-sep">/</span>
+                            <span aria-hidden="true" class="sep">/</span>
                             <span>{card.module}</span>
                           </p>
                           <p class="cards-summary-text">
@@ -333,7 +333,7 @@ const projectName =
 
                         <div class="cards-columns">
                           <section aria-labelledby={`${id}-decisions`}>
-                            <h3 id={`${id}-decisions`} class="eyebrow cards-section-heading">
+                            <h3 id={`${id}-decisions`} class="eyebrow section-heading">
                               Decisions
                             </h3>
                             {card.decisions.status === 'unreadable' ? (
@@ -368,7 +368,7 @@ const projectName =
 
                           {card.gotchas.length > 0 && (
                             <section aria-labelledby={`${id}-gotchas`}>
-                              <h3 id={`${id}-gotchas`} class="eyebrow cards-section-heading">
+                              <h3 id={`${id}-gotchas`} class="eyebrow section-heading">
                                 Gotchas
                               </h3>
                               <ul class="cards-list">
@@ -381,7 +381,7 @@ const projectName =
 
                           {card.consumerNotes.length > 0 && (
                             <section aria-labelledby={`${id}-notes`}>
-                              <h3 id={`${id}-notes`} class="eyebrow cards-section-heading">
+                              <h3 id={`${id}-notes`} class="eyebrow section-heading">
                                 Consumer notes
                               </h3>
                               <ul class="cards-list">
@@ -393,7 +393,7 @@ const projectName =
                           )}
 
                           <section aria-labelledby={`${id}-refs`}>
-                            <h3 id={`${id}-refs`} class="eyebrow cards-section-heading">
+                            <h3 id={`${id}-refs`} class="eyebrow section-heading">
                               Source refs
                             </h3>
                             {card.sourceRefs.status === 'unreadable' ? (
@@ -412,7 +412,7 @@ const projectName =
                                 {card.sourceRefs.items.map((ref) => (
                                   <li class="cards-ref">
                                     <span class="cards-ref-kind">{ref.kind}</span>
-                                    <span aria-hidden="true" class="cards-sep">·</span>
+                                    <span aria-hidden="true" class="sep">·</span>
                                     <span>{ref.ref}</span>
                                   </li>
                                 ))}
@@ -423,7 +423,7 @@ const projectName =
                           <section aria-labelledby={`${id}-provenance`}>
                             <h3
                               id={`${id}-provenance`}
-                              class="eyebrow cards-section-heading"
+                              class="eyebrow section-heading"
                             >
                               Provenance
                             </h3>
