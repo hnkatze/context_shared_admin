@@ -580,3 +580,66 @@ textarea.input { min-height: 90px; resize: vertical; }
   font-size: 13px; color: var(--color-neutral-700);
 }
 .health-fork-link { padding-left: 0; }
+
+/* ── Keys page ────────────────────────────────────────────────────────────────
+   Declarations moved out of keys.astro and out of its two hoisted *_STYLE
+   constants, values verbatim. */
+
+.keys-intro { margin-bottom: var(--space-6); }
+/* `.eyebrow` here keeps its own margin: only the family changes, so this is not
+   `.section-heading`, which would also tighten the gap. */
+.keys-heading { font-family: var(--font-body); }
+.keys-lead { max-width: 66ch; margin-top: var(--space-3); }
+
+.keys-alert {
+  border: 2px solid var(--color-accent-2); border-radius: var(--radius-lg);
+  background: var(--color-surface); padding: var(--space-4);
+  margin-bottom: var(--space-6);
+}
+.keys-alert-title { font-size: 20px; }
+.keys-alert-detail { font-size: 13px; overflow-wrap: anywhere; margin: 0; }
+
+.keys-token-head {
+  display: flex; flex-wrap: wrap; align-items: baseline;
+  justify-content: space-between; gap: var(--space-3);
+}
+.keys-token-title { font-size: 25px; margin: 0; }
+.keys-token-instruction { margin: var(--space-3) 0 var(--space-2); }
+.keys-token {
+  display: block; padding: var(--space-3); margin-bottom: var(--space-3);
+  font-size: 14px; overflow-wrap: anywhere; background: var(--color-bg);
+  border: 1px solid var(--color-divider); border-radius: var(--radius-md);
+}
+.keys-token-warning { max-width: 70ch; font-size: 14px; }
+
+.keys-confirm-title { font-size: 25px; margin: 0 0 var(--space-2); }
+.keys-confirm-body { max-width: 70ch; }
+.keys-confirm-meta { font-size: 13px; }
+.keys-confirm-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
+.keys-status {
+  border: 1px solid var(--color-divider); border-left: 2px solid var(--color-accent);
+  border-radius: var(--radius-md); background: var(--color-surface);
+  padding: var(--space-3); margin-bottom: var(--space-6); font-size: 14px;
+}
+
+.keys-columns { display: flex; flex-wrap: wrap; align-items: flex-start; gap: var(--space-8); }
+.keys-list { flex: 1 1 560px; min-width: 0; }
+.keys-empty { font-size: 14px; }
+.keys-name { font-weight: 500; }
+.keys-name-meta { display: block; font-size: 12px; }
+.keys-cell-prefix { font-size: 13px; white-space: nowrap; }
+.keys-cell-used { font-size: 13px; white-space: nowrap; }
+.keys-cell-actions { text-align: right; white-space: nowrap; }
+.keys-revoked-meta { font-size: 12px; }
+.keys-footnote { max-width: 70ch; margin-top: var(--space-3); font-size: 13px; }
+
+.keys-issue {
+  flex: 0 1 300px; min-width: 260px; border-left: 2px solid var(--color-accent);
+  padding-left: var(--space-4);
+}
+.keys-form-error {
+  font-size: 13px; padding: var(--space-2); margin-bottom: var(--space-3);
+  color: var(--color-accent-2-800); background: var(--color-accent-2-100);
+  border: 1px solid var(--color-accent-2-300); border-radius: var(--radius-md);
+}
+.keys-hint { font-size: 12px; margin: var(--space-1) 0 0; }

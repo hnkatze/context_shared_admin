@@ -40,7 +40,7 @@ outrank those state rules.
 | ID | Specs | Route | Commit |
 |---|---|---|---|
 | T1 | S1-S7 | inline (cards.astro + class vocabulary) | `f6defd1` |
-| T2 | S1-S7 | worker (health.astro) | — |
+| T2 | S1-S7 | inline (health.astro) | `ff86e3d` |
 | T3 | S1-S7 | worker (keys.astro) | — |
 | T4 | S1-S7 | worker (index.astro) | — |
 | T5 | S1-S7 | worker (login.astro + Layout.astro) | — |
@@ -59,3 +59,6 @@ renumbered the debt) is committed as the first commit of this branch, `65b9885`,
 line it names is what this feature changes.
 **L4** decision: the migration is mechanical and per page. One page per work unit, `cards.astro`
 first because it is the largest and it sets the class vocabulary the rest follow.
+**L5** slice boundary: `f6defd1` (cards) and `ff86e3d` (health) close the first review slice at
++566 authored lines, past the ~400 line unit; T3-T7 are the second. Choose the delivery shape
+(one PR, or chained per page) when publishing — not before.
