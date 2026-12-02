@@ -790,12 +790,18 @@ textarea.input { min-height: 90px; resize: vertical; }
   margin-bottom: var(--space-6); padding-bottom: var(--space-4);
   border-bottom: 1px solid var(--color-divider);
 }
+/* A grid, not a flex row: `align-items: flex-end` aligns the bottoms of the fields, so a
+   field carrying a hint is taller and its input rides above its neighbour's. Three cells of
+   the same height keep the two inputs on one line, and the hint below cannot move them. */
 .projects-create-form {
-  display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--space-3);
+  display: grid;
+  grid-template-columns: minmax(160px, 1fr) minmax(160px, 1fr) max-content;
+  align-items: end;
+  gap: var(--space-3);
   max-width: 760px;
 }
-.projects-create-form .field { flex: 1 1 240px; margin-bottom: 0; }
-.projects-hint { font-size: 12px; margin: var(--space-1) 0 0; }
+.projects-create-form .field { margin-bottom: 0; }
+.projects-hint { grid-column: 1 / -1; font-size: 12px; margin: 0; }
 .projects-confirm { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-top: var(--space-3); }
 .projects-dupes { margin-top: var(--space-8); }
 .projects-dupe-row {

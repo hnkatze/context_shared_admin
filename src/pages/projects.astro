@@ -204,10 +204,6 @@ const createdSlug = Astro.url.searchParams.get('created');
               placeholder="checkout-v2"
               aria-describedby="new-slug-hint"
             />
-            <p id="new-slug-hint" class="text-muted projects-hint">
-              Lowercase letters, digits and dashes. It is the address agents publish to,
-              and it never changes.
-            </p>
           </div>
           <div class="field">
             <label for="new-name">Display name</label>
@@ -223,6 +219,10 @@ const createdSlug = Astro.url.searchParams.get('created');
             />
           </div>
           <button type="submit" class="btn btn-primary">Create project</button>
+          <p id="new-slug-hint" class="text-muted projects-hint">
+            Lowercase letters, digits and dashes. It is the address agents publish to, and it
+            never changes. The display name is what people read; it can change.
+          </p>
         </form>
       </section>
     )}
