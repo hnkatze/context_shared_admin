@@ -680,3 +680,72 @@ textarea.input { min-height: 90px; resize: vertical; }
   list-style: none; display: flex; flex-wrap: wrap; gap: var(--space-1);
   margin: var(--space-2) 0 0; padding: 0;
 }
+
+/* ── Sign-in page ────────────────────────────────────────────────────────────
+   Declarations moved out of login.astro, values verbatim. This page is a full
+   split-screen, so most of it is layout the component classes do not carry. */
+
+.login-split { display: flex; flex-wrap: wrap; align-items: stretch; min-height: 100dvh; }
+.login-masthead {
+  flex: 1.3 1 30rem; display: flex; flex-direction: column; justify-content: space-between;
+  gap: var(--space-8);
+  padding: clamp(var(--space-6), 5vw, calc(var(--space-8) * 1.6));
+  background: var(--color-bg);
+}
+/* Two of these labels differ only in how far they sit from what follows. */
+.login-kicker { color: var(--color-neutral-700); margin-bottom: var(--space-4); }
+.login-kicker-tight { color: var(--color-neutral-700); margin-bottom: var(--space-1); }
+.login-title { font-size: clamp(44px, 7vw, 76px); letter-spacing: -0.03em; }
+.login-rule { margin: var(--space-6) 0; }
+.login-claim {
+  margin: 0; max-width: 22ch; font-family: var(--font-heading); font-size: 25px;
+  line-height: 1.24; border-left: 2px solid var(--color-accent-2);
+  padding-left: var(--space-3);
+}
+.login-blurb {
+  margin: var(--space-4) 0 0; max-width: 48ch;
+  font-size: 14px; color: var(--color-neutral-700);
+}
+.login-plate-row { display: flex; align-items: flex-start; gap: var(--space-4); }
+.login-num {
+  flex: none; font-family: var(--font-heading);
+  font-weight: var(--font-heading-weight); font-size: 64px;
+}
+.login-plate-copy { max-width: 34ch; }
+.login-plate-note { margin: 0; font-size: 13px; color: var(--color-neutral-700); }
+
+.login-form-panel {
+  flex: 1 1 24rem; display: flex; flex-direction: column; justify-content: center;
+  padding: clamp(var(--space-6), 5vw, calc(var(--space-8) * 1.6));
+  background: var(--color-surface);
+}
+.login-form-inner { width: 100%; max-width: 40ch; }
+.login-restricted { margin: 0 0 var(--space-3); }
+.login-heading { margin: 0 0 var(--space-2); }
+.login-lede {
+  margin: 0 0 var(--space-6); font-size: 14px; color: var(--color-neutral-700);
+}
+.login-error {
+  display: flex; gap: var(--space-2); margin: 0 0 var(--space-4);
+  padding: var(--space-2) var(--space-3); font-size: 13px;
+  color: var(--color-accent-2-800); background: var(--color-accent-2-100);
+  border-left: 2px solid var(--color-accent-2); border-radius: var(--radius-sm);
+}
+.login-error-mark { font-weight: 600; }
+.login-input {
+  min-height: calc(var(--space-8) + var(--space-1)); font-size: 15px;
+  padding-inline: var(--space-2);
+}
+.login-submit {
+  margin-top: var(--space-4); min-height: calc(var(--space-8) + var(--space-1));
+  font-size: 20px; font-weight: 600; letter-spacing: -0.01em;
+}
+.login-footnote {
+  margin: var(--space-6) 0 0; font-size: 12px; color: var(--color-neutral-700);
+}
+
+/* ── The masthead, which lives in the layout rather than in a page ─────────── */
+
+.masthead-brand { margin-right: 0; }
+.masthead-actions { display: flex; align-items: center; gap: var(--space-3); }
+.masthead-signout { font-size: 13px; padding: var(--space-1) var(--space-3); }

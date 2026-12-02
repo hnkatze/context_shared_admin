@@ -66,3 +66,13 @@ first because it is the largest and it sets the class vocabulary the rest follow
 (`NOTICE_STYLE`, `ALERT_STYLE`, `SECTION_HEADING_STYLE`, `LIST_STYLE`, `STATUS_STYLE`). Those are
 inline declarations with a variable name, and they blocked states exactly the same way; they became
 classes too. `keys.astro` added 36 blocks, not the 31 the debt line counted.
+**L7** the card row is not cards-specific: the board renders the same row, so `cards-key-line`,
+`cards-key`, `cards-summary-text`, `cards-meta`, `cards-meta-line`, `cards-meta-project` and
+`cards-meta-caret` became `row-*` and moved into the shared block, and `cards-tag-count`,
+`cards-empty`, `health-alert` and `health-signals-head` became `tag-count`, `empty-note`,
+`alert-banner` and `section-head`. Each rename is a name swap in one already-committed page plus one
+CSS move; together they are the difference between four pages with one vocabulary and four pages
+with four.
+**L8** the board's selected chip was the one declaration in these pages already pretending to be a
+state — spliced into a template literal. It is `board-chip-active` now, which is the point of this
+whole feature in one line.
