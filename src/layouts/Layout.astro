@@ -32,6 +32,7 @@ const isCurrent = (href: string): boolean =>
  */
 const session = readSession(Astro.cookies.get(SESSION_COOKIE)?.value);
 const isRoot = session?.kind === 'root';
+const acting = session?.kind === 'root' && session.actingOrgId !== undefined;
 // Every section is built. An entry with built:false renders as a plain label rather than a
 // link, so a designed-but-unbuilt route never hands the operator a 404.
 const ORG_NAV = [
@@ -43,7 +44,9 @@ const ORG_NAV = [
 ] as const;
 const ROOT_NAV = [{ href: '/organizations', label: 'Organizations', built: true }] as const;
 const navEntries: readonly { href: string; label: string; built: boolean }[] = isRoot
-  ? ROOT_NAV
+  ? acting
+    ? [...ROOT_NAV, ...ORG_NAV]
+    : ROOT_NAV
   : ORG_NAV;
 ---
 
@@ -76,7 +79,9 @@ const navEntries: readonly { href: string; label: string; built: boolean }[] = i
       <div class="shell masthead-inner">
         <div class="masthead-identity">
           <span class="nav-brand masthead-brand">Boardroom</span>
-          <span class="masthead-meta">{isRoot ? 'super admin' : `admin · ${orgLabel}`}</span>
+          <span class="masthead-meta">
+            {isRoot ? (acting ? 'super admin · acting in a board' : 'super admin') : `admin · ${orgLabel}`}
+          </span>
         </div>
 
         <div class="masthead-actions">

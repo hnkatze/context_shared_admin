@@ -1,17 +1,15 @@
 ---
 import Layout from '../layouts/Layout.astro';
 import {
-  SESSION_COOKIE,
   allowLoginAttempt,
   burnPasswordCheck,
   isRootId,
   issueSession,
   verifyAgainst,
   verifyRoot,
-  type Session,
 } from '../lib/auth';
 import { orgCredential } from '../lib/db';
-import { currentSession } from '../lib/session';
+import { currentSession, storeSession } from '../lib/session';
 
 const REDIRECT_BASE = 'http://internal.invalid';
 
@@ -55,16 +53,6 @@ function asUuid(value: string): string | null {
   return UUID.test(value) ? value : null;
 }
 
-function storeSession(session: Session): void {
-  Astro.cookies.set(SESSION_COOKIE, session.value, {
-    httpOnly: true,
-    secure: import.meta.env.PROD,
-    sameSite: 'lax',
-    path: '/',
-    maxAge: session.maxAge,
-  });
-}
-
 const MESSAGES: Record<Outcome, string> = {
   // One wording for an unknown id, a wrong password and an empty field. The form must not
   // tell an attacker which half of the guess was right, or which ids exist at all.
@@ -102,7 +90,7 @@ if (Astro.request.method === 'POST') {
         if (!verifyRoot(id, password)) {
           outcome = 'wrong-credentials';
         } else {
-          storeSession(issueSession({ kind: 'root' }));
+          storeSession(Astro.cookies, issueSession({ kind: 'root' }));
           // The root session has no board of its own; `next` is usually absent here.
           return Astro.redirect(target === '/' ? '/organizations' : target, 303);
         }
@@ -115,7 +103,7 @@ if (Astro.request.method === 'POST') {
           burnPasswordCheck(password);
           outcome = 'wrong-credentials';
         } else if (verifyAgainst(password, hash, 'the organization password hash')) {
-          storeSession(issueSession({ kind: 'org', orgId }));
+          storeSession(Astro.cookies, issueSession({ kind: 'org', orgId }));
           return Astro.redirect(target, 303);
         } else {
           outcome = 'wrong-credentials';

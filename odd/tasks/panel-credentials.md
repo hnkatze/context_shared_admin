@@ -30,8 +30,7 @@ with the existing HMAC. Rotating the root password still invalidates every sessi
 password hash is part of the MAC key.
 
 **S5.** The organization a page reads comes from the **session**, not from `PANEL_ORG_ID`.
-`panelOrgId()` disappears. A root session has no organization, so it cannot render an org page; an
-org session cannot reach `/organizations`.
+`panelOrgId()` disappears. An org session cannot reach `/organizations`.
 
 **S6.** The rate limiter keeps working unchanged and stays per client address: it is the only thing
 between the door and a password guess, and "there are now two kinds of id" must not weaken it.
@@ -93,3 +92,20 @@ an unknown uuid both answer 401 with the same sentence. Ten checks, all through 
 **L8** `dev_seed.sql` now carries `dev-panel-password` for the two seeded organizations. It has to
 be the last block in that file: the credentials reference `organizations`, and the seed creates the
 second one further up. Found by running it, not by reading it.
+
+**L9** user, choosing what the super admin may reach: "Sí, acceso completo a cualquier board".
+
+So a root session may open any organization's board and write in it. The acting organization lives
+inside the **signed** session payload (`{kind:'root', actingOrgId}`), never in a second cookie: a
+capability the browser can set by hand is not a capability. The middleware lets a root into a board
+only when that field is present, and `/organizations` stays reachable so it can leave.
+
+Consequence, stated here because it belongs in a policy and not only in a comment: **the root
+credential now reads and writes the context of every tenant.** RLS still separates tenants from each
+other; what changes is that one credential is deliberately outside that separation. Writes made
+while acting are recorded as the organization's own, so `issued_by` on a key cannot tell you the
+super admin minted it.
+
+**L10** fixed a bug this feature exposed: the masthead rendered the five board links on every page,
+so a root session clicked a link and was bounced back by the middleware — five dead ends that looked
+alive. The nav is now built from the session kind. Verified against a running server, both ways.

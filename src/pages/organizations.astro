@@ -1,5 +1,8 @@
 ---
 import Layout from '../layouts/Layout.astro';
+import { issueSession } from '../lib/auth';
+import { withRoot } from '../lib/db';
+import { currentSession, storeSession } from '../lib/session';
 import {
   MAX_ORG_NAME_LENGTH,
   MIN_PASSWORD_LENGTH,
@@ -29,6 +32,11 @@ function textField(form: FormData, key: string): string | null {
 const describe = (error: unknown): string =>
   error instanceof Error ? error.message : String(error);
 
+const session = currentSession(Astro.cookies);
+// Which board is open, if any. The value comes from the signed session, never from the URL.
+const actingOrgId =
+  session !== null && session.kind === 'root' ? (session.actingOrgId ?? null) : null;
+
 let failure: string | null = null;
 let formError: string | null = null;
 let notice: Notice = { kind: 'none' };
@@ -38,7 +46,27 @@ if (Astro.request.method === 'POST') {
   const form = await Astro.request.formData();
   const intent = textField(form, 'intent');
 
-  if (intent === 'create') {
+  if (intent === 'open') {
+    const orgId = textField(form, 'org') ?? '';
+    // The id has to exist before it can be acted in: otherwise the board pages would read
+    // an empty tenant and look like a board with nothing in it.
+    const exists =
+      orgId === ''
+        ? false
+        : await withRoot(async (client) => {
+            const found = await client.query('select 1 from organizations where id = $1', [orgId]);
+            return (found.rowCount ?? 0) === 1;
+          });
+    if (!exists) {
+      notice = { kind: 'unknown-org' };
+    } else {
+      storeSession(Astro.cookies, issueSession({ kind: 'root', actingOrgId: orgId }));
+      return Astro.redirect('/', 303);
+    }
+  } else if (intent === 'exit') {
+    storeSession(Astro.cookies, issueSession({ kind: 'root' }));
+    return Astro.redirect('/organizations', 303);
+  } else if (intent === 'create') {
     const outcome = await createOrganization(
       textField(form, 'slug') ?? '',
       textField(form, 'name') ?? '',
@@ -114,6 +142,19 @@ const rotatedSlug =
 
     <hr class="hr" />
 
+    {actingOrgId !== null && (
+      <p role="status" class="org-acting">
+        You are inside{' '}
+        <strong>{organizations.find((org) => org.id === actingOrgId)?.slug ?? actingOrgId}</strong>
+        &rsquo;s board. Anything you publish, rename or delete there is recorded as that
+        organization&rsquo;s own work.
+        <form method="POST" class="org-acting-exit">
+          <input type="hidden" name="intent" value="exit" />
+          <button type="submit" class="btn btn-secondary">Leave that board</button>
+        </form>
+      </p>
+    )}
+
     {failure !== null && (
       <section role="alert" class="alert-banner">
         <h2 class="alert-title">Could not reach the board</h2>
@@ -173,6 +214,7 @@ const rotatedSlug =
                   <th scope="col">Name</th>
                   <th scope="col">Sign-in id</th>
                   <th scope="col">Created</th>
+                  <th scope="col"><span class="sr-only">Open in the board</span></th>
                 </tr>
               </thead>
               <tbody>
@@ -187,6 +229,19 @@ const rotatedSlug =
                       <time datetime={org.createdAt.toISOString()}>
                         {org.createdAt.toISOString().slice(0, 10)}
                       </time>
+                    </td>
+                    <td class="projects-actions-cell">
+                      {org.id === actingOrgId ? (
+                        <span class="tag tag-accent">open</span>
+                      ) : (
+                        <form method="POST">
+                          <input type="hidden" name="intent" value="open" />
+                          <input type="hidden" name="org" value={org.id} />
+                          <button type="submit" class="btn btn-ghost">
+                            Open<span class="sr-only"> the board of {org.slug}</span>
+                          </button>
+                        </form>
+                      )}
                     </td>
                   </tr>
                 ))}

@@ -38,7 +38,11 @@ export const onRequest = defineMiddleware((context, next) => {
   }
 
   if (session.kind === "root") {
-    return isRootArea(pathname) ? next() : context.redirect("/organizations");
+    // The root reaches /organizations always. It reaches a board only after choosing one:
+    // that choice is a signed part of the session, so "acting as" is a capability the
+    // server granted, not a cookie the browser can invent.
+    if (isRootArea(pathname)) return next();
+    return session.actingOrgId === undefined ? context.redirect("/organizations") : next();
   }
   return isRootArea(pathname) ? context.redirect("/") : next();
 });

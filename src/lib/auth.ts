@@ -17,8 +17,14 @@ const MIN_SALT_BYTES = 16;
  * Whose session it is. There are two kinds and no third: the super admin, whose
  * credential is configuration, and an organization, whose credential is a row. A
  * session names which one it is, because every page decides what to show from it.
+ *
+ * A root session may carry `actingOrgId`: the board it is currently looking at. That
+ * lives inside the signed payload rather than in a second cookie, on purpose — "acting
+ * as" is a capability, and a capability that can be set by hand is not one.
  */
-export type SessionKind = { readonly kind: "root" } | { readonly kind: "org"; readonly orgId: string };
+export type SessionKind =
+  | { readonly kind: "root"; readonly actingOrgId?: string }
+  | { readonly kind: "org"; readonly orgId: string };
 
 type ScryptHash = {
   readonly salt: Buffer;
@@ -206,7 +212,13 @@ function decodePayload(payload: string): (SessionKind & { readonly exp: number }
   const exp = decoded.exp;
   if (!("kind" in decoded)) return null;
 
-  if (decoded.kind === "root") return { exp, kind: "root" };
+  if (decoded.kind === "root") {
+    if (!("actingOrgId" in decoded) || decoded.actingOrgId === undefined) {
+      return { exp, kind: "root" };
+    }
+    if (typeof decoded.actingOrgId !== "string") return null;
+    return { exp, kind: "root", actingOrgId: decoded.actingOrgId };
+  }
   if (decoded.kind === "org") {
     if (!("orgId" in decoded) || typeof decoded.orgId !== "string") return null;
     return { exp, kind: "org", orgId: decoded.orgId };
