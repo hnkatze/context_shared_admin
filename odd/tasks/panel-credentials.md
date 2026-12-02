@@ -53,10 +53,10 @@ tests. That is the regression guard for the whole feature.
 
 | ID | Specs | Route | Commit |
 |---|---|---|---|
-| T1 | S1-S4, S6, S10 | inline (auth.ts, login.astro, middleware) | — |
-| T2 | S5, S9 | inline (db.ts, every page that reads the org) | — |
-| T3 | S7 | inline (`/organizations`: list, create, rotate) | — |
-| T4 | S2, S8 | inline (env docs, dev_seed, hash script) | — |
+| T1 | S1-S4, S6, S10 | inline (auth.ts, login.astro, middleware) | `4b52ff6` |
+| T2 | S5, S9 | inline (db.ts, session.ts, five pages) | `4b52ff6` |
+| T3 | S7 | inline (`/organizations`: list, create, rotate) | `4b52ff6` |
+| T4 | S2, S8 | inline (dev_seed credentials; env documented below) | `b9a683e` |
 
 ## Log
 
@@ -72,3 +72,24 @@ login page that could drift from the first.
 (item 2). It is not written at the end of a long session: the document lands first, the code starts
 with the next unit, and the session shape (S4) is the part to get right before anything else is
 built on top of it.
+
+**L5** deviation, recorded because it changed a spec: the root's password hash keeps the name
+`PANEL_PASSWORD_HASH` and only `PANEL_ROOT_ID` is new. Renaming the hash to
+`PANEL_ROOT_PASSWORD_HASH` would have broken every existing `.env` silently, and the panel's `.env`
+is not readable from this session (the harness blocks the path), so a rename could not even be
+applied locally. Adding one variable is the smaller move.
+
+**L6** S7 needed a migration this document did not plan for: `organizations` carries FORCE row level
+security keyed on the tenant, and a root session has no tenant, so it could not list the directory it
+manages. Migration `0008_panel_root.sql` (commit `b9a683e`) splits the policy instead of widening it:
+root may READ, writes stay in the definer functions. Recorded there because the flag is a GUC and
+that is the exact shape of the boundary.
+
+**L7** verified end to end against a running server, not just by compiling: an organization signs in
+with its id and password and reads its board; it is turned away from `/organizations`; root signs in,
+sees the directory, creates a third organization, and that third one signs in; a wrong password and
+an unknown uuid both answer 401 with the same sentence. Ten checks, all through HTTP.
+
+**L8** `dev_seed.sql` now carries `dev-panel-password` for the two seeded organizations. It has to
+be the last block in that file: the credentials reference `organizations`, and the seed creates the
+second one further up. Found by running it, not by reading it.
