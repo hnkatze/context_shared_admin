@@ -17,7 +17,25 @@ export type ApiKeyRow = {
   readonly last_used_at: Date | null;
   readonly revoked_at: Date | null;
   readonly created_at: Date;
+  readonly role: string;
+  readonly expires_at: Date | null;
+  readonly issued_by: string;
+  /** Empty means the whole organization, which is the honest reading of "no projects". */
+  readonly project_slugs: readonly string[];
 };
+
+/**
+ * One select for both readers. The aggregate has to be in the query rather than fetched per
+ * row: a key's scope is what decides which board an agent sees, so it is shown next to the
+ * key and never guessed.
+ */
+const KEY_COLUMNS = `k.id, k.name, k.key_prefix, k.last_used_at, k.revoked_at, k.created_at,
+          k.role, k.expires_at, k.issued_by,
+          coalesce(array_agg(p.slug order by p.slug) filter (where p.slug is not null), '{}')
+            as project_slugs`;
+const KEY_FROM = `from api_keys k
+          left join api_key_projects kp on kp.api_key_id = k.id
+          left join projects p on p.id = kp.project_id`;
 
 export type KeyNameCheck =
   | { readonly ok: true; readonly name: string }
@@ -69,24 +87,97 @@ export function checkKeyName(raw: string | null): KeyNameCheck {
 export async function listApiKeys(orgId: string): Promise<readonly ApiKeyRow[]> {
   return withTenant(orgId, async (client) => {
     const result = await client.query<ApiKeyRow>(
-      `select id, name, key_prefix, last_used_at, revoked_at, created_at
-         from api_keys
-        order by (revoked_at is not null), created_at desc`,
+      `select ${KEY_COLUMNS} ${KEY_FROM}
+        group by k.id
+        order by (k.revoked_at is not null), k.created_at desc`,
     );
     return result.rows;
   });
 }
 
-export async function issueApiKey(orgId: string, name: string): Promise<IssuedKey> {
+export type IssueKeyInput = {
+  readonly name: string;
+  readonly role: "read" | "write";
+  /** Empty reaches the whole organization. Anything else narrows it to those projects. */
+  readonly projectSlugs: readonly string[];
+  readonly expiresAt: Date | null;
+  readonly issuedBy: "root" | "org";
+};
+
+/**
+ * Key and scope are written in one transaction: a key that exists without the projects it was
+ * meant to be limited to is a key that reaches the whole organization, which is the exact
+ * failure this feature exists to prevent.
+ */
+export async function issueApiKey(orgId: string, input: IssueKeyInput): Promise<IssuedKey> {
   const token = generateToken();
   const keyPrefix = token.slice(0, PREFIX_LENGTH);
+
   await withTenant(orgId, async (client) => {
-    await client.query(
-      "insert into api_keys (org_id, name, key_prefix, key_hash) values ($1, $2, $3, $4)",
-      [orgId, name, keyPrefix, hashToken(token)],
+    const inserted = await client.query<{ id: string }>(
+      `insert into api_keys (org_id, name, key_prefix, key_hash, role, expires_at, issued_by)
+       values ($1, $2, $3, $4, $5, $6, $7)
+       returning id`,
+      [
+        orgId,
+        input.name,
+        keyPrefix,
+        hashToken(token),
+        input.role,
+        input.expiresAt,
+        input.issuedBy,
+      ],
     );
+    const keyId = inserted.rows.at(0)?.id;
+    if (keyId === undefined) throw new Error("inserting the key returned no row");
+
+    for (const slug of input.projectSlugs) {
+      const project = await client.query<{ id: string }>(
+        "select id from projects where slug = $1 and org_id = $2",
+        [slug, orgId],
+      );
+      const projectId = project.rows.at(0)?.id;
+      if (projectId === undefined) {
+        throw new Error(`There is no project \`${slug}\` on this board, so nothing was issued.`);
+      }
+      await client.query(
+        "insert into api_key_projects (api_key_id, org_id, project_id) values ($1, $2, $3)",
+        [keyId, orgId, projectId],
+      );
+    }
   });
-  return { token, name, keyPrefix };
+
+  return { token, name: input.name, keyPrefix };
+}
+
+/**
+ * How long a key lasts, in the words the form uses. Days rather than a date: the operator is
+ * answering "how long should this live", and a datetime field invites a timezone argument
+ * nobody wants at issuance time.
+ */
+const EXPIRY_CHOICES: Readonly<Record<string, number>> = {
+  "": 0,
+  "7": 7,
+  "30": 30,
+  "90": 90,
+};
+
+export type KeyScopeCheck =
+  | { readonly ok: true; readonly role: "read" | "write"; readonly expiresAt: Date | null }
+  | { readonly ok: false; readonly error: string };
+
+export function checkKeyScope(roleRaw: string | null, expiresRaw: string | null): KeyScopeCheck {
+  const role = roleRaw === null || roleRaw === "" ? "write" : roleRaw;
+  if (role !== "read" && role !== "write") {
+    return { ok: false, error: "A key is either read or write; there is no third option." };
+  }
+  const choice = expiresRaw ?? "";
+  const days = EXPIRY_CHOICES[choice];
+  if (days === undefined) {
+    return { ok: false, error: "That expiry is not one of the offered ones." };
+  }
+  const expiresAt = days === 0 ? null : new Date(Date.now() + days * 24 * 60 * 60 * 1000);
+  return { ok: true, role, expiresAt };
 }
 
 /** Feeds the confirmation step: revoking the last active key locks every agent out. */
@@ -98,9 +189,9 @@ export async function findRevocationTarget(
 
   return withTenant(orgId, async (client) => {
     const keyResult = await client.query<ApiKeyRow>(
-      `select id, name, key_prefix, last_used_at, revoked_at, created_at
-         from api_keys
-        where id = $1 and revoked_at is null`,
+      `select ${KEY_COLUMNS} ${KEY_FROM}
+        where k.id = $1 and k.revoked_at is null
+        group by k.id`,
       [keyId],
     );
     const key = keyResult.rows.at(0);

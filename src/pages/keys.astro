@@ -1,10 +1,12 @@
 ---
 import Layout from '../layouts/Layout.astro';
 import { readOptionalEnv } from '../lib/env';
-import { sessionOrgId } from '../lib/session';
+import { currentSession, sessionOrgId } from '../lib/session';
+import { withTenant } from '../lib/db';
 import {
   MAX_KEY_NAME_LENGTH,
   checkKeyName,
+  checkKeyScope,
   findRevocationTarget,
   issueApiKey,
   listApiKeys,
@@ -39,6 +41,12 @@ let formError: string | null = null;
 let submittedName = '';
 let notice: Notice = { kind: 'none' };
 let keys: readonly ApiKeyRow[] = [];
+// The projects a key may be limited to. Loaded with the keys, in the same tenant.
+let projectOptions: readonly { slug: string; name: string }[] = [];
+const session = currentSession(Astro.cookies);
+// A key minted while the super admin is acting in a board says so, instead of pretending the
+// organization issued it.
+const issuedBy: 'root' | 'org' = session !== null && session.kind === 'root' ? 'root' : 'org';
 
 // The org comes from the session. The middleware already guarantees an org session
 // here, so a null is a bug in that contract and not a reason to render somebody's board.
@@ -52,11 +60,22 @@ if (orgId !== null && Astro.request.method === 'POST') {
     const submitted = textField(form, 'name');
     submittedName = submitted === null ? '' : submitted;
     const check = checkKeyName(submitted);
+    const scope = checkKeyScope(textField(form, 'role'), textField(form, 'expires'));
     if (!check.ok) {
       formError = check.error;
+    } else if (!scope.ok) {
+      formError = scope.error;
     } else {
       try {
-        const issued = await issueApiKey(orgId, check.name);
+        const issued = await issueApiKey(orgId, {
+          name: check.name,
+          role: scope.role,
+          projectSlugs: form
+            .getAll('project')
+            .filter((value): value is string => typeof value === 'string'),
+          expiresAt: scope.expiresAt,
+          issuedBy,
+        });
         notice = { kind: 'issued', token: issued.token, name: issued.name };
         submittedName = '';
         // The token lives in this response body and nowhere else; no cache may keep a copy.
@@ -104,6 +123,12 @@ if (orgId !== null && notice.kind === 'none') {
 
 if (orgId !== null) {
   try {
+    projectOptions = await withTenant(orgId, async (client) => {
+      const result = await client.query<{ slug: string; name: string }>(
+        'select slug, name from projects order by slug',
+      );
+      return result.rows;
+    });
     keys = await listApiKeys(orgId);
   } catch (error) {
     failure = describe(error);
@@ -269,6 +294,8 @@ function clientConfig(token: string): string {
               <tr>
                 <th scope="col">Name</th>
                 <th scope="col">Prefix</th>
+                <th scope="col">Scope</th>
+                <th scope="col">Expires</th>
                 <th scope="col">Last used</th>
                 <th scope="col">Status</th>
                 <th scope="col"><span class="sr-only">Actions</span></th>
@@ -281,7 +308,24 @@ function clientConfig(token: string): string {
                     <span class="keys-name">{key.name}</span>
                     <span class="text-muted keys-name-meta">
                       created <time datetime={key.created_at.toISOString()}>{isoDay(key.created_at)}</time>
+                      {' · '}
+                      {key.issued_by === 'root' ? 'issued by the super admin' : 'issued by the organization'}
                     </span>
+                  </td>
+                  <td class="keys-cell-scope">
+                    <span class="tag tag-neutral">{key.role}</span>
+                    <span class="keys-scope-projects">
+                      {key.project_slugs.length === 0
+                        ? 'whole organization'
+                        : key.project_slugs.join(', ')}
+                    </span>
+                  </td>
+                  <td class="keys-cell-expires">
+                    {key.expires_at === null ? (
+                      <span class="text-muted">never</span>
+                    ) : (
+                      <time datetime={key.expires_at.toISOString()}>{isoDay(key.expires_at)}</time>
+                    )}
                   </td>
                   <td class="mono keys-cell-prefix">
                     {key.key_prefix}&hellip;
@@ -354,6 +398,43 @@ function clientConfig(token: string): string {
               it.
             </p>
           </div>
+
+          <div class="field">
+            <label for="key-role">Permission</label>
+            <select id="key-role" name="role" class="input">
+              <option value="write">write — publish, correct, report</option>
+              <option value="read">read — search and read only</option>
+            </select>
+          </div>
+
+          <div class="field">
+            <label for="key-expires">Expires</label>
+            <select id="key-expires" name="expires" class="input">
+              <option value="">never</option>
+              <option value="7">in 7 days</option>
+              <option value="30">in 30 days</option>
+              <option value="90">in 90 days</option>
+            </select>
+          </div>
+
+          <fieldset class="field keys-projects">
+            <legend>Projects</legend>
+            <p class="text-muted keys-hint">
+              With every box empty the key reaches the whole organization. Pick one or more to
+              keep an agent inside its own projects.
+            </p>
+            {projectOptions.length === 0 ? (
+              <p class="text-muted keys-hint">This board has no projects yet.</p>
+            ) : (
+              projectOptions.map((project) => (
+                <label class="keys-project">
+                  <input type="checkbox" name="project" value={project.slug} />
+                  <span class="mono">{project.slug}</span>
+                  <span class="text-muted keys-project-name">{project.name}</span>
+                </label>
+              ))
+            )}
+          </fieldset>
 
           <button type="submit" class="btn btn-primary btn-block">Issue key</button>
         </form>
