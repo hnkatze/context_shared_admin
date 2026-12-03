@@ -409,13 +409,17 @@ function claudeCommand(token: string): string {
             {projectOptions.length === 0 ? (
               <p class="text-muted keys-hint">This board has no projects yet.</p>
             ) : (
-              projectOptions.map((project) => (
-                <label class="keys-project">
-                  <input type="checkbox" name="project" value={project.slug} />
-                  <span class="mono">{project.slug}</span>
-                  <span class="text-muted keys-project-name">{project.name}</span>
-                </label>
-              ))
+              <div class="choice-grid">
+                {projectOptions.map((project) => (
+                  <label class="choice">
+                    <input type="checkbox" name="project" value={project.slug} />
+                    <span class="choice-body">
+                      <span class="choice-label">{project.name}</span>
+                      <span class="choice-meta">{project.slug}</span>
+                    </span>
+                  </label>
+                ))}
+              </div>
             )}
           </fieldset>
 
