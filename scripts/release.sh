@@ -18,6 +18,12 @@ git merge --ff-only origin/main   # refuse to rewind main by accident
 git merge --ff-only development   # production only ever moves forward
 
 git push origin main
-git checkout development
 
-echo "main is now $(git rev-parse --short main) — Vercel deploys on push."
+# And bring development along, so the next commit starts from what was shipped instead of
+# from what was not. Two branches drifting apart is how main ends up behind without anybody
+# noticing, which is the mistake this script exists for.
+git checkout development
+git merge --ff-only main
+git push origin development
+
+echo "main and development are both $(git rev-parse --short main) — Vercel deploys on push."
