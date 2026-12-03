@@ -39,6 +39,12 @@ every password.
 and its shared password together, and rotates a password. An organization session cannot open it,
 and a root session cannot open a board.
 
+## Optional
+
+| Variable | What it is | Without it |
+|---|---|---|
+| `CONTEXT_SHARED_MCP_URL` | The MCP endpoint this board lives at, e.g. `https://<service>.up.railway.app/mcp`. | `/keys` does not offer the "Connect an agent" section: no snippet, no copy button. Nothing breaks — the panel just has nothing to say about connecting. Hard-coding it would make a fork hand out somebody else's deployment. |
+
 ## Gone, and what replaced it
 
 | Was | Now |

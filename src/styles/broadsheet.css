@@ -653,6 +653,30 @@ textarea.input { min-height: 90px; resize: vertical; }
 }
 .keys-hint { font-size: 12px; margin: var(--space-1) 0 0; }
 
+/* Connecting an agent: the snippet is the content, the button is the convenience. */
+.keys-connect {
+  margin-top: var(--space-8); padding-top: var(--space-4);
+  border-top: 1px solid var(--color-divider);
+}
+.keys-connect-note { max-width: 70ch; font-size: 14px; color: var(--color-neutral-700); }
+.keys-endpoint { overflow-wrap: anywhere; max-width: 100%; }
+.keys-snippet-title {
+  font-family: var(--font-body); font-size: 13px; margin: var(--space-4) 0 var(--space-2);
+  letter-spacing: 0.02em;
+}
+.keys-snippet-label { margin: 0 0 var(--space-2); font-size: 13px; }
+.keys-snippet {
+  display: flex; align-items: flex-start; gap: var(--space-2);
+  flex-wrap: wrap; margin-bottom: var(--space-3);
+}
+.keys-snippet-code {
+  flex: 1 1 320px; min-width: 0; display: block;
+  padding: var(--space-2) var(--space-3); font-size: 12px;
+  background: var(--color-bg); border: 1px solid var(--color-divider);
+  border-radius: var(--radius-md); white-space: pre-wrap; overflow-wrap: anywhere;
+}
+.keys-copy { flex: 0 0 auto; }
+
 /* ── Board page ───────────────────────────────────────────────────────────────
    Declarations moved out of index.astro, values verbatim. */
 

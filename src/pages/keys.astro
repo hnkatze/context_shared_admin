@@ -1,5 +1,6 @@
 ---
 import Layout from '../layouts/Layout.astro';
+import { readOptionalEnv } from '../lib/env';
 import { sessionOrgId } from '../lib/session';
 import {
   MAX_KEY_NAME_LENGTH,
@@ -112,6 +113,39 @@ if (orgId !== null) {
 // Narrowing a `let` across the template is fragile; freeze it once here.
 const panel = notice;
 
+/**
+ * The MCP endpoint this board lives at. Optional on purpose: the panel works without it,
+ * it just has nothing to say about connecting an agent. Hard-coding it would make a fork
+ * hand out somebody else's deployment.
+ */
+const mcpUrl = readOptionalEnv('CONTEXT_SHARED_MCP_URL');
+const KEY_PLACEHOLDER = '<your token>';
+
+/** The one command a person actually runs, with the token where they expect it. */
+function claudeCommand(token: string): string {
+  return (
+    `claude mcp add --transport http context-shared ${mcpUrl ?? ''} ` +
+    `--header "Authorization: Bearer ${token}"`
+  );
+}
+
+/** The same thing in the shape every other MCP client reads. */
+function clientConfig(token: string): string {
+  return JSON.stringify(
+    {
+      mcpServers: {
+        'context-shared': {
+          type: 'http',
+          url: mcpUrl ?? '',
+          headers: { Authorization: `Bearer ${token}` },
+        },
+      },
+    },
+    null,
+    2,
+  );
+}
+
 ---
 
 <Layout title="API keys">
@@ -133,7 +167,7 @@ const panel = notice;
     )}
 
     {panel.kind === 'issued' && (
-      <section role="alert" aria-labelledby="token-heading" class="anim-seal" class="keys-alert">
+      <section role="alert" aria-labelledby="token-heading" class="anim-seal keys-alert">
         <div class="keys-token-head">
           <h2 id="token-heading" class="keys-token-title">Copy this token now</h2>
           <span class="tag tag-accent-2">shown once</span>
@@ -151,6 +185,16 @@ const panel = notice;
           Closing this panel, reloading, or navigating away destroys the only copy. There is no
           recovery path &mdash; the hash cannot be reversed.
         </p>
+
+        {mcpUrl !== null && (
+          <div class="keys-snippet">
+            <p class="keys-snippet-label">Ready to paste, with this token already in it:</p>
+            <code id="snippet-issued" class="mono keys-snippet-code">{claudeCommand(panel.token)}</code>
+            <button type="button" class="btn btn-secondary keys-copy" data-copy="snippet-issued">
+              Copy
+            </button>
+          </div>
+        )}
 
         <a class="btn btn-secondary" href="/keys">I have stored it &mdash; back to the list</a>
       </section>
@@ -315,5 +359,60 @@ const panel = notice;
         </form>
       </aside>
     </div>
+
+    {failure === null && mcpUrl !== null && (
+      <section aria-labelledby="connect-heading" class="keys-connect">
+        <div class="section-head">
+          <h2 id="connect-heading" class="eyebrow section-heading">Connect an agent</h2>
+          <span class="tag tag-neutral mono keys-endpoint">{mcpUrl}</span>
+        </div>
+
+        <p class="keys-connect-note">
+          Every request carries the key in the header, and the board answers with exactly what
+          that key may see: its organization, and only the projects it was scoped to. A key with
+          no projects reaches the whole organization.
+        </p>
+
+        <h3 class="keys-snippet-title">Claude Code</h3>
+        <div class="keys-snippet">
+          <code id="snippet-claude" class="mono keys-snippet-code">{claudeCommand(KEY_PLACEHOLDER)}</code>
+          <button type="button" class="btn btn-secondary keys-copy" data-copy="snippet-claude">
+            Copy
+          </button>
+        </div>
+
+        <h3 class="keys-snippet-title">Any other client</h3>
+        <div class="keys-snippet">
+          <code id="snippet-json" class="mono keys-snippet-code">{clientConfig(KEY_PLACEHOLDER)}</code>
+          <button type="button" class="btn btn-secondary keys-copy" data-copy="snippet-json">
+            Copy
+          </button>
+        </div>
+      </section>
+    )}
   </main>
+
+  {/* Progressive enhancement only: every snippet above is selectable without it, and the
+      button says so when the clipboard is unavailable. */}
+  <script>
+    for (const button of document.querySelectorAll<HTMLButtonElement>('[data-copy]')) {
+      button.addEventListener('click', () => {
+        const id = button.dataset.copy;
+        const target = id === undefined ? null : document.getElementById(id);
+        const text = target?.textContent ?? '';
+        const original = button.textContent ?? 'Copy';
+        void navigator.clipboard.writeText(text).then(
+          () => {
+            button.textContent = 'Copied';
+            window.setTimeout(() => {
+              button.textContent = original;
+            }, 1500);
+          },
+          () => {
+            button.textContent = 'Select it and copy';
+          },
+        );
+      });
+    }
+  </script>
 </Layout>
