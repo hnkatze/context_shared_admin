@@ -144,7 +144,6 @@ const panel = notice;
  * hand out somebody else's deployment.
  */
 const mcpUrl = readOptionalEnv('CONTEXT_SHARED_MCP_URL');
-const KEY_PLACEHOLDER = '<your token>';
 
 /** The one command a person actually runs, with the token where they expect it. */
 function claudeCommand(token: string): string {
@@ -154,22 +153,6 @@ function claudeCommand(token: string): string {
   );
 }
 
-/** The same thing in the shape every other MCP client reads. */
-function clientConfig(token: string): string {
-  return JSON.stringify(
-    {
-      mcpServers: {
-        'context-shared': {
-          type: 'http',
-          url: mcpUrl ?? '',
-          headers: { Authorization: `Bearer ${token}` },
-        },
-      },
-    },
-    null,
-    2,
-  );
-}
 
 ---
 
@@ -441,35 +424,11 @@ function clientConfig(token: string): string {
       </aside>
     </div>
 
-    {failure === null && mcpUrl !== null && (
-      <section aria-labelledby="connect-heading" class="keys-connect">
-        <div class="section-head">
-          <h2 id="connect-heading" class="eyebrow section-heading">Connect an agent</h2>
-          <span class="tag tag-neutral mono keys-endpoint">{mcpUrl}</span>
-        </div>
-
-        <p class="keys-connect-note">
-          Every request carries the key in the header, and the board answers with exactly what
-          that key may see: its organization, and only the projects it was scoped to. A key with
-          no projects reaches the whole organization.
-        </p>
-
-        <h3 class="keys-snippet-title">Claude Code</h3>
-        <div class="keys-snippet">
-          <code id="snippet-claude" class="mono keys-snippet-code">{claudeCommand(KEY_PLACEHOLDER)}</code>
-          <button type="button" class="btn btn-secondary keys-copy" data-copy="snippet-claude">
-            Copy
-          </button>
-        </div>
-
-        <h3 class="keys-snippet-title">Any other client</h3>
-        <div class="keys-snippet">
-          <code id="snippet-json" class="mono keys-snippet-code">{clientConfig(KEY_PLACEHOLDER)}</code>
-          <button type="button" class="btn btn-secondary keys-copy" data-copy="snippet-json">
-            Copy
-          </button>
-        </div>
-      </section>
+    {failure === null && (
+      <p class="keys-connect-pointer">
+        <a href="/connect">How to connect an agent</a> — the endpoint, the command for Claude
+        Code and the JSON every other client reads.
+      </p>
     )}
   </main>
 

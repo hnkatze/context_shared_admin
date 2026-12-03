@@ -1,0 +1,164 @@
+---
+import Layout from '../layouts/Layout.astro';
+import { readOptionalEnv } from '../lib/env';
+import { sessionOrgId } from '../lib/session';
+
+/**
+ * The one page that answers "how do I plug an agent into this board". It is a page rather
+ * than a block inside /keys because it is what an operator opens on day one, before there is
+ * any key to look at — and a thing that disappears when a variable is missing is a thing
+ * nobody finds.
+ */
+const orgId = sessionOrgId(Astro.cookies);
+if (orgId === null) throw new Error('this page needs an organization session');
+
+const mcpUrl = readOptionalEnv('CONTEXT_SHARED_MCP_URL');
+const KEY_PLACEHOLDER = '<paste the key>';
+
+function claudeCommand(token: string): string {
+  return (
+    `claude mcp add --transport http context-shared ${mcpUrl ?? '<your endpoint>/mcp'} ` +
+    `--header "Authorization: Bearer ${token}"`
+  );
+}
+
+function clientConfig(token: string): string {
+  return JSON.stringify(
+    {
+      mcpServers: {
+        'context-shared': {
+          type: 'http',
+          url: mcpUrl ?? '<your endpoint>/mcp',
+          headers: { Authorization: `Bearer ${token}` },
+        },
+      },
+    },
+    null,
+    2,
+  );
+}
+---
+
+<Layout title="Connect">
+  <main id="main" class="anim-view shell panel-main">
+    <header class="page-intro">
+      <p class="eyebrow">Getting started</p>
+      <h1 class="display">Connect an agent</h1>
+      <p class="page-lead">
+        An agent reads this board over MCP. It needs two things: the endpoint, and a key that
+        was issued for it. The key decides what the agent sees — its organization, and only
+        the projects it was scoped to.
+      </p>
+    </header>
+
+    <hr class="hr" />
+
+    {mcpUrl === null && (
+      <section role="alert" class="alert-banner">
+        <h2 class="alert-title">This deployment has no endpoint configured</h2>
+        <p class="alert-detail">
+          Set <span class="mono">CONTEXT_SHARED_MCP_URL</span> to the MCP server&rsquo;s URL,
+          ending in <span class="mono">/mcp</span>, and restart the panel. The commands below
+          show a placeholder until then.
+        </p>
+      </section>
+    )}
+
+    <section aria-labelledby="steps-heading">
+      <h2 id="steps-heading" class="eyebrow section-heading">Three steps</h2>
+
+      <ol class="connect-steps">
+        <li>
+          <strong>Issue a key</strong> in <a href="/keys">Keys</a>. Name it after the agent,
+          choose read or write, how long it should live, and which projects it may touch. With
+          no project selected it reaches the whole organization.
+        </li>
+        <li>
+          <strong>Copy it once.</strong> The token is shown a single time, at creation: only a
+          hash is stored, and there is no way to read it back.
+        </li>
+        <li>
+          <strong>Register the server</strong> in that agent, with one of the two forms below.
+        </li>
+      </ol>
+    </section>
+
+    <section aria-labelledby="claude-heading">
+      <h2 id="claude-heading" class="eyebrow section-heading">Claude Code</h2>
+      <div class="keys-snippet">
+        <code id="snippet-claude" class="mono keys-snippet-code">{claudeCommand(KEY_PLACEHOLDER)}</code>
+        <button type="button" class="btn btn-secondary keys-copy" data-copy="snippet-claude">
+          Copy
+        </button>
+      </div>
+      <p class="connect-note">
+        One line, and the header carries the key on every request. Restart the agent
+        afterwards: MCP servers are registered at startup.
+      </p>
+    </section>
+
+    <section aria-labelledby="json-heading">
+      <h2 id="json-heading" class="eyebrow section-heading">Any other client</h2>
+      <div class="keys-snippet">
+        <code id="snippet-json" class="mono keys-snippet-code">{clientConfig(KEY_PLACEHOLDER)}</code>
+        <button type="button" class="btn btn-secondary keys-copy" data-copy="snippet-json">
+          Copy
+        </button>
+      </div>
+      <p class="connect-note">
+        Most clients read this shape, in a file whose name differs per client. Add it under
+        <span class="mono">mcpServers</span> if you already have other servers configured.
+      </p>
+    </section>
+
+    <section aria-labelledby="scope-heading" class="connect-scope">
+      <h2 id="scope-heading" class="eyebrow section-heading">What the agent will and will not see</h2>
+      <ul class="connect-list">
+        <li>
+          The key is the whole scope. Every read and every write is filtered by it in the
+          database, not by the tool — a tool that forgot to filter cannot widen it.
+        </li>
+        <li>
+          A key scoped to a project sees only that project. Its sibling projects are invisible,
+          not merely hidden from a listing.
+        </li>
+        <li>
+          A <span class="mono">read</span> key cannot write: the database refuses the insert,
+          whatever the tool believes.
+        </li>
+        <li>
+          A revoked or expired key stops resolving. The agent gets <span class="mono">401</span>,
+          exactly as it would with a key that never existed.
+        </li>
+        <li>
+          Publishing requires a project that already exists. An agent cannot invent one by
+          publishing; projects are created in <a href="/projects">Projects</a>, where a person
+          decides they exist.
+        </li>
+      </ul>
+    </section>
+  </main>
+
+  {/* Progressive enhancement only: every snippet is selectable without it. */}
+  <script>
+    for (const button of document.querySelectorAll<HTMLButtonElement>('[data-copy]')) {
+      button.addEventListener('click', () => {
+        const id = button.dataset.copy;
+        const target = id === undefined ? null : document.getElementById(id);
+        const text = target?.textContent ?? '';
+        const original = button.textContent ?? 'Copy';
+        void navigator.clipboard.writeText(text).then(
+          () => {
+            button.textContent = 'Copied';
+            window.setTimeout(() => {
+              button.textContent = original;
+            }, 1500);
+          },
+          () => {
+            button.textContent = 'Select it and copy';
+          },
+        );
+      });
+    }
+  </script>
+</Layout>

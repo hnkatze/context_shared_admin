@@ -677,6 +677,18 @@ textarea.input { min-height: 90px; resize: vertical; }
 }
 .keys-copy { flex: 0 0 auto; }
 
+/* The guide page. It is read once, at setup, so it is prose with two copyable blocks. */
+.connect-steps { margin: 0 0 var(--space-6); padding-left: 1.1em; max-width: 70ch; font-size: 14px; }
+.connect-steps li { margin-bottom: var(--space-2); }
+.connect-note { max-width: 70ch; font-size: 13px; color: var(--color-neutral-700); }
+.connect-scope { margin-top: var(--space-8); }
+.connect-list { margin: 0; padding-left: 1.1em; max-width: 70ch; font-size: 14px; list-style: disc; }
+.connect-list li { margin-bottom: var(--space-2); }
+.keys-connect-pointer {
+  margin-top: var(--space-6); padding-top: var(--space-3);
+  border-top: 1px solid var(--color-divider); font-size: 14px;
+}
+
 /* Issuing with a scope: the checkboxes are the point, so they get their own block. */
 .keys-projects { border: 0; padding: 0; margin: 0 0 var(--space-3); }
 .keys-projects legend {
